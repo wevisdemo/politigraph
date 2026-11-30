@@ -1,5 +1,6 @@
 import {
 	formatDate,
+	getLatestDate,
 	parseDate,
 	serializeDate,
 	withStartDate,
@@ -49,6 +50,20 @@ describe('formatDate', () => {
 
 	test('handles invalid date string', () => {
 		expect(formatDate('invalid-date')).toBeNull();
+	});
+});
+
+describe('getLatestDate', () => {
+	test.each([
+		[[null, undefined], null],
+		[['2024-01-15T10:00:00.000Z', null], '2024-01-15T10:00:00.000Z'],
+		[[null, '2024-01-15T10:00:00Z'], '2024-01-15T10:00:00Z'],
+		[
+			['2024-01-15T17:00:00+07:00', '2024-01-15T10:00:00.5Z'],
+			'2024-01-15T10:00:00.5Z',
+		],
+	])('latest of %j is %j', (dates, expected) => {
+		expect(getLatestDate(...dates)).toBe(expected);
 	});
 });
 

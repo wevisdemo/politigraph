@@ -208,8 +208,10 @@ test.describe('Votes Management', () => {
 		await editDropdown(refreshedRow, 4, VOTE_OPTIONS.DISAGREE);
 		await saveVotes(page);
 
+		await expect
+			.poll(async () => (await fetchVote(page, votes[0].id)).option)
+			.toBe(VOTE_OPTIONS.DISAGREE);
 		const voteAfterOptionEdit = await fetchVote(page, votes[0].id);
-		expect(voteAfterOptionEdit.option).toBe(VOTE_OPTIONS.DISAGREE);
 		expect(voterName(voteAfterOptionEdit)).toBe(personFullName);
 		expect(voteAfterOptionEdit.voter_name_raw).toBe(invalidVoterName);
 	});

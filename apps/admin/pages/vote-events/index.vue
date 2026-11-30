@@ -3,7 +3,7 @@ import { DocumentPdf16, NotebookReference16 } from '@carbon/icons-vue';
 import { enumVoteEventType } from '@politigraph/graphql/genql';
 import type { FilterOption } from '~/components/form/filter-options.vue';
 import { voteEventTypes } from '~/constants/vote-event';
-import { formatDate } from '~/utils/date';
+import { formatDate, getLatestDate } from '~/utils/date';
 import { getArrayQueryParam, getStringQueryParam } from '~/utils/query';
 import { buildVoteEventWhere } from '~/utils/vote-event-where';
 import { computed, ref } from 'vue';
@@ -116,6 +116,10 @@ const { data } = await useLazyAsyncData(
 				title: true,
 				start_date: true,
 				created_at: true,
+				updated_at: true,
+				votesConnection: {
+					aggregate: { node: { updated_at: { max: true } } },
+				},
 				result: true,
 				publish_status: true,
 				classification: true,
@@ -274,6 +278,7 @@ const assemblyOptions = computed<FilterOption[]>(() => {
 						/>
 						<cv-data-table-heading id="sb-votingdate" heading="Voting Date" />
 						<cv-data-table-heading id="sb-createdat" heading="Created At" />
+						<cv-data-table-heading id="sb-updatedat" heading="Last Updated" />
 						<cv-data-table-heading id="sb-assembly" heading="Assemblies" />
 						<cv-data-table-heading id="sb-result" heading="Result" />
 						<cv-data-table-heading id="sb-link" heading="Links" />
@@ -299,6 +304,16 @@ const assemblyOptions = computed<FilterOption[]>(() => {
 							</cv-data-table-cell>
 							<cv-data-table-cell class="text-nowrap">
 								{{ formatDate(row.created_at) }}
+							</cv-data-table-cell>
+							<cv-data-table-cell class="text-nowrap">
+								{{
+									formatDate(
+										getLatestDate(
+											row.updated_at,
+											row.votesConnection.aggregate.node?.updated_at.max,
+										),
+									) ?? '-'
+								}}
 							</cv-data-table-cell>
 							<cv-data-table-cell>
 								<div class="flex flex-col justify-evenly">

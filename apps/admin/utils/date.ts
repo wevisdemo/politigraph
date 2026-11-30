@@ -30,6 +30,20 @@ export const formatDate = (d: Date | string | null): string | null => {
 };
 
 /**
+ * Picks the latest of the given datetimes
+ * @param dates - datetime strings, null or undefined
+ * @returns the latest datetime, or null when none is set
+ */
+export const getLatestDate = (...dates: (string | null | undefined)[]) =>
+	dates
+		.filter((d): d is string => !!d)
+		.reduce<string | null>(
+			(latest, d) =>
+				!latest || Date.parse(d) > Date.parse(latest) ? d : latest,
+			null,
+		);
+
+/**
  * Sets a new start date, and moves the end date with it while the end date is empty or still the same day as the old start
  * @param dates - current start and end dates
  * @param start_date - new start date, or null to clear it

@@ -5,7 +5,6 @@ import type {
 	PersonVotesUpdateFieldInput,
 	Vote,
 	VoteEvent,
-	VoteEventUpdateInput,
 	VoteUpdateInput,
 } from '@politigraph/graphql/genql';
 import { AFFILIATION_CELL_KEY, VOTER_CELL_KEY } from '~/constants/votes';
@@ -351,43 +350,32 @@ async function onSaveChanges() {
 	)
 		return;
 
-	if (
-		summaryKeyChanges.length ||
-		(voteEvent.value.publish_status === 'ERROR' &&
-			!voteValidationResult.value?.errors.length) ||
-		(voteEvent.value.publish_status === 'UNPUBLISHED' &&
-			voteValidationResult.value?.errors.length)
-	) {
-		const nextPublishStatus = voteValidationResult.value?.errors.length
-			? 'ERROR'
-			: voteEvent.value.publish_status === 'PUBLISHED'
-				? 'PUBLISHED'
-				: 'UNPUBLISHED';
+	const nextPublishStatus = voteValidationResult.value?.errors.length
+		? 'ERROR'
+		: voteEvent.value.publish_status === 'PUBLISHED'
+			? 'PUBLISHED'
+			: 'UNPUBLISHED';
 
-		await graphqlClient.mutation({
-			updateVoteEvents: {
-				__args: {
-					where: {
-						id: { eq: voteEvent.value.id },
-					},
-					update: {
-						...changedSets(
-							voteEvent.value,
-							{ publish_status: nextPublishStatus },
-							['publish_status'] satisfies UpdateFields<VoteEventUpdateInput>,
-						),
-						...Object.fromEntries(
-							summaryKeyChanges.map((key) => [
-								key,
-								{ set: voteEvent.value![key] },
-							]),
-						),
-					},
+	// Always set publish_status, even unchanged: link and delete mutations don't bump updated_at, but this does
+	await graphqlClient.mutation({
+		updateVoteEvents: {
+			__args: {
+				where: {
+					id: { eq: voteEvent.value.id },
 				},
-				__scalar: true,
+				update: {
+					publish_status: { set: nextPublishStatus },
+					...Object.fromEntries(
+						summaryKeyChanges.map((key) => [
+							key,
+							{ set: voteEvent.value![key] },
+						]),
+					),
+				},
 			},
-		});
-	}
+			__scalar: true,
+		},
+	});
 
 	await Promise.all(
 		rowsToPatch
