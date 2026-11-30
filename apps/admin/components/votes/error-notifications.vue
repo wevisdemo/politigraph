@@ -1,10 +1,17 @@
 <script lang="ts" setup>
-import type { VoteIssue, VoteIssueType } from '~/utils/votes';
-import { group } from 'radash';
+import { InformationSquareFilled16, Launch16 } from '@carbon/icons-vue';
+import { voteIssueCopy } from '~/constants/votes';
+import {
+	formatOrderRanges,
+	type VoteIssue,
+	type VoteIssueType,
+} from '~/utils/votes';
 
 const props = defineProps<{
+	voteEventId: string;
 	errors: VoteIssue[];
 	warnings: VoteIssue[];
+	notices: VoteIssue[];
 	getActionLabel: (type: VoteIssueType, ids: string[]) => string | undefined;
 }>();
 
@@ -12,50 +19,69 @@ defineEmits<{
 	(e: 'action', payload: { type: VoteIssueType; ids: string[] }): void;
 }>();
 
-const issueGroups = computed(() => [
-	...groupResult(props.errors, 'error'),
-	...groupResult(props.warnings, 'warning'),
+const uncountedTypes = new Set<VoteIssueType>([
+	'COUNT_MISMATCHED',
+	'VOTE_RESULT_NOT_COMPLETED',
+	'UNPUBLISHED',
 ]);
 
-function groupResult(issues: VoteIssue[], kind: string) {
-	return Object.entries(group(issues, (e) => e.type)).map(([type, records]) => {
-		const ids = records
-			.map((record) => record.id)
-			.filter((id) => id !== undefined);
+const { origin } = useRequestURL();
 
-		return {
-			kind,
-			type: type as VoteIssueType,
-			title: getErrorTitle(type as VoteIssueType),
-			subTitle:
-				type === 'COUNT_MISMATCHED'
-					? 'the vote summary from document heading is differ from the table.'
-					: `${ids.length} records`,
-			ids,
-		};
+const issueGroups = computed(() => {
+	const issues = [
+		...props.errors.map((issue) => ({ ...issue, kind: 'error' })),
+		...[...props.warnings, ...props.notices].map((issue) => ({
+			...issue,
+			kind: 'warning',
+		})),
+	];
+
+	return (Object.keys(voteIssueCopy) as VoteIssueType[]).flatMap((type) => {
+		const typeIssues = issues.filter((issue) => issue.type === type);
+		if (!typeIssues.length) return [];
+
+		const { title, description } = voteIssueCopy[type];
+		return [
+			{
+				kind: typeIssues[0]!.kind,
+				type,
+				title: uncountedTypes.has(type)
+					? title
+					: `${typeIssues.length} ${title}`,
+				subTitle:
+					type === 'MISSING_ORDER_NUMBER'
+						? `${description} ${formatOrderRanges(typeIssues.flatMap(({ order }) => order ?? []))}`
+						: description,
+				ids: typeIssues.flatMap(({ id }) => id ?? []),
+			},
+		];
 	});
-}
+});
 
-function getErrorTitle(type: VoteIssueType): string {
-	switch (type) {
-		case 'COUNT_MISMATCHED':
-			return 'Vote Count Mismatch';
-		case 'DUPLICATED':
-			return 'Duplicate Votes';
-		case 'INVALID_OPTION':
-			return 'Unexpected Vote Options';
-		case 'INVALID_VOTER_NAME':
-			return 'Unrecognized Voter Names';
-		case 'MISSING_INFORMATION':
-			return 'Missing Info';
-		case 'UNLINKED_AFFILIATION':
-			return 'Unlinked Affiliations';
-	}
-}
+const reOcrIssueUrl = computed(
+	() =>
+		`https://github.com/wevisdemo/politigraph/issues/new?${new URLSearchParams({
+			template: 're-ocr.yml',
+			'vote-event-url': `${origin}/admin/vote-events/${props.voteEventId}`,
+		})}`,
+);
 </script>
 
 <template>
 	<div class="flex flex-col">
+		<p v-if="issueGroups.length" class="mb-2 flex items-center gap-1 text-sm">
+			<InformationSquareFilled16 class="shrink-0" />
+			หากพบรายชื่อตกหล่นเกิน 15 คน หรือข้อมูลจำนวนมากไม่ตรงกับเอกสารต้นฉบับ
+			ทำให้ยากต่อการแก้ไข
+			<a
+				:href="reOcrIssueUrl"
+				target="_blank"
+				rel="noopener noreferrer"
+				class="inline-flex items-center gap-1"
+			>
+				แจ้ง OCR มตินี้ใหม่ <Launch16 />
+			</a>
+		</p>
 		<cv-inline-notification
 			v-for="{ kind, type, title, subTitle, ids } in issueGroups"
 			:key="type"

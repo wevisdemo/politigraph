@@ -43,6 +43,7 @@ const emit = defineEmits<{
 
 const isLast = computed(() => props.index === props.total - 1);
 const tooltipDirection = computed(() => (isLast.value ? 'top' : 'bottom'));
+const isBadgeMissing = computed(() => !props.row.badge_number && !props.isNew);
 const isVoterInvalid = computed(
 	() => !props.selectedVoterId && !props.isVoterCellEdited && !props.isNew,
 );
@@ -71,13 +72,23 @@ const isAffiliationInvalid = computed(
 			/>
 		</cv-data-table-cell>
 		<cv-data-table-cell @click="emit('startEditing', row.id, 1)">
-			<cv-text-input
-				v-model="row.badge_number"
-				placeholder="Enter ID No."
-				type="text"
-				style="background: transparent; border: none"
-				@change="emit('edited', [row.id, 'badge_number'])"
-			/>
+			<div class="flex items-center">
+				<cv-text-input
+					v-model="row.badge_number"
+					class="min-w-0 flex-1"
+					placeholder="Enter ID No."
+					type="text"
+					style="background: transparent; border: none"
+					@change="emit('edited', [row.id, 'badge_number'])"
+				/>
+				<cv-tooltip
+					v-if="isBadgeMissing"
+					:direction="tooltipDirection"
+					tip="Missing ID number."
+				>
+					<WarningFilled16 class="mr-2 inline-block" style="fill: #da1e28" />
+				</cv-tooltip>
+			</div>
 		</cv-data-table-cell>
 		<cv-data-table-cell
 			colspan="3"

@@ -14,6 +14,7 @@ const props = defineProps<{
 	isSaveDisabled?: boolean;
 	saveLabel?: string;
 	saveIcon?: FunctionalComponent;
+	hideUnpublishedNotice?: boolean;
 }>();
 
 defineEmits(['togglePublishStatus', 'save']);
@@ -74,7 +75,7 @@ const save = computed(() => ({
 	</div>
 
 	<cv-inline-notification
-		v-if="!isPublished"
+		v-if="!isPublished && !hideUnpublishedNotice"
 		low-contrast
 		kind="warning"
 		title="This item is unpublished"

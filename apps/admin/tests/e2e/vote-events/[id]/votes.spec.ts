@@ -348,15 +348,48 @@ test.describe('Votes Management', () => {
 		const { voteEventId } = await createVoteEventWithVotes(
 			page,
 			`Validation Test ${genId(test.info().workerIndex)}`,
-			[DEFAULT_VOTE, { ...DEFAULT_VOTE, vote_order: '2', badge_number: '002' }],
+			[
+				DEFAULT_VOTE,
+				{ ...DEFAULT_VOTE, vote_order: '2', badge_number: '002' },
+				{
+					...DEFAULT_VOTE,
+					vote_order: '5',
+					badge_number: '005',
+					voter_name_raw: 'อีกคน ชื่อ',
+				},
+			],
 		);
 		seededVoteEventIds.push(voteEventId);
 
 		await page.goto(`/vote-events/${voteEventId}/votes`);
 		await waitForTable(page);
 
-		await expect(page.getByText('Duplicate Votes')).toBeVisible();
-		await expect(page.getByText('Unrecognized Voter Names')).toBeVisible();
+		await expect(page.getByText('2 Duplicate Votes')).toBeVisible();
+		await expect(
+			page
+				.getByRole('alert')
+				.filter({ hasText: '2 Duplicate Votes' })
+				.getByRole('button', { name: 'Go to first at Row 1' }),
+		).toBeVisible();
+		await expect(page.getByText('2 Missing Order Number')).toBeVisible();
+		await expect(page.getByText('ขาดผู้ลงมติลำดับที่ 3-4')).toBeVisible();
+		await expect(page.getByText('3 Unrecognized Voter Names')).toBeVisible();
+		await expect(page.getByText('3 Unrecognized Affiliations')).toBeVisible();
+		await expect(page.getByText('Vote Result is not completed')).toBeVisible();
+		await expect(page.getByText('This item is unpublished')).toBeVisible();
+		await expect(
+			page.getByRole('button', { name: 'Published', exact: true }),
+		).toBeDisabled();
+
+		const reOcrUrl = new URL(
+			(await page
+				.getByRole('link', { name: 'แจ้ง OCR มตินี้ใหม่' })
+				.getAttribute('href'))!,
+		);
+		expect(reOcrUrl.searchParams.get('template')).toBe('re-ocr.yml');
+		expect(reOcrUrl.searchParams.get('vote-event-url')).toMatch(
+			new RegExp(`/admin/vote-events/${voteEventId}$`),
+		);
 	});
 
 	test('edit summary counts', async ({ page }) => {

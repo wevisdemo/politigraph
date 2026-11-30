@@ -11,10 +11,12 @@ import type { UpdateFields } from '~/utils/update-input';
 import {
 	getEffectiveAffiliationId,
 	getEffectiveVoterId,
+	getVoteEventNotices,
 	groupVoteLinkChanges,
 	matchCreatedVotes,
 	runWithRetries,
 	validateVotes,
+	type VoteIssueType,
 } from '~/utils/votes';
 
 definePageMeta({
@@ -102,6 +104,7 @@ const { data: voteEvent, refresh } = useAsyncData(
 				id: true,
 				title: true,
 				publish_status: true,
+				result: true,
 				agree_count: true,
 				disagree_count: true,
 				novote_count: true,
@@ -590,6 +593,24 @@ function scrollToRow(id: string) {
 		.querySelector(`[data-value="${id}"]`)
 		?.scrollIntoView({ behavior: 'smooth' });
 }
+
+function getIssueActionLabel(type: VoteIssueType, ids: string[]) {
+	if (type === 'INVALID_VOTER_NAME') return 'Review names';
+	if (!ids.length) return undefined;
+
+	const order = voteEvent.value?.votes.find(
+		({ id }) => id === ids[0],
+	)?.vote_order;
+	return order ? `Go to first at Row ${order}` : 'Go to first issue';
+}
+
+function onIssueAction({ type, ids }: { type: VoteIssueType; ids: string[] }) {
+	if (type === 'INVALID_VOTER_NAME') {
+		isShowBatchNameCorrectionModal.value = true;
+	} else if (ids[0]) {
+		scrollToRow(ids[0]);
+	}
+}
 </script>
 
 <template>
@@ -620,31 +641,19 @@ function scrollToRow(id: string) {
 			:original-document-url="voteEvent?.links[0]?.url"
 			:is-publishing-disabled="!!voteValidationResult?.errors.length"
 			:is-save-disabled="isSaving"
+			hide-unpublished-notice
 			@toggle-publish-status="togglePublishStatus"
 			@save="guardSave(onSaveChanges)"
 		/>
 
 		<VotesErrorNotifications
-			v-if="voteValidationResult"
+			v-if="voteEvent && voteValidationResult"
+			:vote-event-id="voteEvent.id"
 			:errors="voteValidationResult.errors"
 			:warnings="voteValidationResult.warnings"
-			:get-action-label="
-				(type) =>
-					type === 'COUNT_MISMATCHED'
-						? undefined
-						: type === 'INVALID_VOTER_NAME'
-							? 'Review names'
-							: 'Go to the first issue'
-			"
-			@action="
-				({ type, ids }) => {
-					if (type === 'INVALID_VOTER_NAME') {
-						isShowBatchNameCorrectionModal = true;
-					} else if (ids.length > 0) {
-						scrollToRow(ids[0]);
-					}
-				}
-			"
+			:notices="getVoteEventNotices(voteEvent)"
+			:get-action-label="getIssueActionLabel"
+			@action="onIssueAction"
 		/>
 
 		<div class="relative flex flex-col-reverse items-start gap-4 md:flex-row">

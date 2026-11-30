@@ -5,13 +5,17 @@ export type VoteIssueType =
 	| 'COUNT_MISMATCHED'
 	| 'DUPLICATED'
 	| 'INVALID_OPTION'
+	| 'MISSING_ORDER_NUMBER'
 	| 'INVALID_VOTER_NAME'
+	| 'UNLINKED_AFFILIATION'
 	| 'MISSING_INFORMATION'
-	| 'UNLINKED_AFFILIATION';
+	| 'VOTE_RESULT_NOT_COMPLETED'
+	| 'UNPUBLISHED';
 
 export interface VoteIssue {
 	type: VoteIssueType;
 	id?: string;
+	order?: number;
 }
 
 /**
@@ -137,6 +141,66 @@ export async function runWithRetries(
 	await runWithRetries(failed, attempts - 1);
 }
 
+const MAX_VOTE_ORDER = 10_000;
+
+/**
+ * Finds the numeric vote orders missing between the lowest and highest present.
+ *
+ * @param orders - Vote orders as stored; non-numeric values and values above
+ * `MAX_VOTE_ORDER` (e.g. a badge number typed into the order) are ignored.
+ * @returns Missing orders in ascending order.
+ */
+export function findMissingOrders(orders: (string | null | undefined)[]) {
+	const present = new Set(
+		orders
+			.map((order) => order?.trim() ?? '')
+			.filter((order) => /^\d+$/.test(order))
+			.map(Number)
+			.filter((order) => order <= MAX_VOTE_ORDER),
+	);
+	if (!present.size) return [];
+
+	const min = Math.min(...present);
+	return Array.from(
+		{ length: Math.max(...present) - min + 1 },
+		(_, i) => min + i,
+	).filter((order) => !present.has(order));
+}
+
+/**
+ * Formats ascending orders as ranges, e.g. `6-12, 14, 16-20`.
+ *
+ * @param orders - Unique orders in ascending order.
+ */
+export function formatOrderRanges(orders: number[]) {
+	return orders
+		.reduce<[number, number][]>((ranges, order) => {
+			const last = ranges.at(-1);
+			return last?.[1] === order - 1
+				? [...ranges.slice(0, -1), [last[0], order]]
+				: [...ranges, [order, order]];
+		}, [])
+		.map(([start, end]) => (start === end ? `${start}` : `${start}-${end}`))
+		.join(', ');
+}
+
+/**
+ * Lists vote event level notices, which never block publishing.
+ *
+ * @param voteEvent - Vote event with its result and publish status.
+ */
+export function getVoteEventNotices({
+	result,
+	publish_status,
+}: Pick<VoteEvent, 'result' | 'publish_status'>): VoteIssue[] {
+	return [
+		...(result ? [] : [{ type: 'VOTE_RESULT_NOT_COMPLETED' as const }]),
+		...(publish_status !== 'PUBLISHED'
+			? [{ type: 'UNPUBLISHED' as const }]
+			: []),
+	];
+}
+
 /**
  * Validates vote rows against the summary header and per-row constraints.
  *
@@ -190,6 +254,10 @@ export function validateVotes({
 			type: 'COUNT_MISMATCHED',
 		});
 	}
+
+	findMissingOrders(votes.map((vote) => vote.vote_order)).forEach((order) =>
+		errors.push({ type: 'MISSING_ORDER_NUMBER', order }),
+	);
 
 	votes.forEach((vote) => {
 		if (!vote.id || !vote.vote_order || !vote.badge_number) {

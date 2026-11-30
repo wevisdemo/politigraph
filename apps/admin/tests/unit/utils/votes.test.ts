@@ -1,5 +1,6 @@
 import type { Vote, VoteEvent } from '@politigraph/graphql/genql';
 import {
+	formatOrderRanges,
 	groupVoteLinkChanges,
 	matchCreatedVotes,
 	runWithRetries,
@@ -146,6 +147,38 @@ describe('validateVotes', () => {
 			{ type: 'INVALID_VOTER_NAME', id: 'vote-1' },
 			{ type: 'UNLINKED_AFFILIATION', id: 'vote-1' },
 		]);
+	});
+
+	test.each([
+		{ orders: ['1', '4', '5', '6'], missing: [2, 3] },
+		{ orders: ['14', '10', '12', '17'], missing: [11, 13, 15, 16] },
+		{ orders: ['1', 'x', '', null, ' 2 ', '4a', '3'], missing: [] },
+		{ orders: ['1', '3', '99999999999', '9'.repeat(400)], missing: [2] },
+	])(
+		'reports missing order numbers $missing for orders $orders',
+		({ orders, missing }) => {
+			const votes = orders.map((vote_order, i) =>
+				createVote({ id: `v${i}`, vote_order, voter: { id: `p${i}` } }),
+			);
+
+			const result = validateVotes({
+				votes,
+				...createSummaryHeader({ agree_count: votes.length }),
+			});
+
+			expect(
+				result.errors.filter((e) => e.type === 'MISSING_ORDER_NUMBER'),
+			).toEqual(
+				missing.map((order) => ({ type: 'MISSING_ORDER_NUMBER', order })),
+			);
+		},
+	);
+
+	test('formatOrderRanges collapses consecutive orders', () => {
+		expect(
+			formatOrderRanges([6, 7, 8, 9, 10, 11, 12, 14, 16, 17, 18, 19, 20]),
+		).toBe('6-12, 14, 16-20');
+		expect(formatOrderRanges([])).toBe('');
 	});
 
 	test('returns empty errors and warnings for valid votes', () => {
