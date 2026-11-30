@@ -1,16 +1,12 @@
 <script setup lang="ts">
 import { DocumentPdf16, NotebookReference16 } from '@carbon/icons-vue';
-import {
-	enumPublishStatus,
-	enumVoteEventType,
-	type PublishStatus,
-	type VoteEventType,
-	type VoteEventWhere,
-} from '@politigraph/graphql/genql';
+import { enumVoteEventType } from '@politigraph/graphql/genql';
+import type { FilterOption } from '~/components/form/filter-options.vue';
 import { voteEventTypes } from '~/constants/vote-event';
 import { formatDate } from '~/utils/date';
 import { getArrayQueryParam, getStringQueryParam } from '~/utils/query';
-import { ref } from 'vue';
+import { buildVoteEventWhere } from '~/utils/vote-event-where';
+import { computed, ref } from 'vue';
 
 definePageMeta({
 	layout: 'admin-layout',
@@ -29,7 +25,30 @@ const { debouncedSearch, handleSearchChange } = useDebouncedSearch({
 	},
 });
 
-const statusOption = Object.values(enumPublishStatus);
+const statusOptions: FilterOption[] = [
+	{ label: 'All statuses', value: 'ALL' },
+	{
+		label: 'PUBLISHED',
+		value: 'PUBLISHED',
+		helperText: 'เผยแพร่',
+		class: publishStatusTextClass.PUBLISHED,
+		children: [
+			{ label: 'ข้อมูลสมบูรณ์', value: 'PUBLISHED_COMPLETE' },
+			{ label: 'ข้อมูลไม่สมบูรณ์', value: 'PUBLISHED_INCOMPLETE' },
+		],
+	},
+	{
+		label: 'UNPUBLISHED',
+		value: 'UNPUBLISHED',
+		helperText: 'ไม่พบ error แต่ไม่เผยแพร่',
+	},
+	{
+		label: 'ERROR',
+		value: 'ERROR',
+		helperText: 'มีข้อผิดพลาดที่ต้องแก้ไข',
+		class: publishStatusTextClass.ERROR,
+	},
+];
 const classificationOption = [...Object.values(enumVoteEventType), '__NULL__'];
 const voteEventTypeLabel: Record<string, string> = {
 	...Object.fromEntries(voteEventTypes.map((t) => [t.value, t.label])),
@@ -73,55 +92,12 @@ const {
 const { data } = await useLazyAsyncData(
 	'voteEvents',
 	async () => {
-		const where = {
-			AND: [] as VoteEventWhere[],
-		};
+		const where = buildVoteEventWhere({
+			...filters.value,
+			search: debouncedSearch.value,
+		});
 
-		if (debouncedSearch.value) {
-			where.AND.push({
-				OR: [
-					{ title: { contains: debouncedSearch.value } },
-					{ nickname: { contains: debouncedSearch.value } },
-				],
-			});
-		}
-
-		if (filters.value.assembly !== 'ALL') {
-			const assemblyIds = filters.value.assembly.split('|');
-			where.AND.push(
-				{ organizations: { all: { id: { in: assemblyIds } } } },
-				{
-					organizationsConnection: {
-						aggregate: { count: { nodes: { eq: assemblyIds.length } } },
-					},
-				},
-			);
-		}
-
-		if (filters.value.status !== 'ALL') {
-			where.AND.push({
-				publish_status: { eq: filters.value.status as PublishStatus },
-			});
-		}
-
-		const selectedClassifications = filters.value.classification || [];
-		const includeNull = selectedClassifications.includes('__NULL__');
-		const normalClassifications = selectedClassifications.filter(
-			(c) => c !== '__NULL__',
-		) as VoteEventType[];
-
-		if (includeNull && normalClassifications.length > 0) {
-			where.AND.push({
-				OR: [
-					{ classification: { in: normalClassifications } },
-					{ classification: { eq: null } },
-				],
-			});
-		} else if (includeNull) {
-			where.AND.push({ classification: { eq: null } });
-		} else if (normalClassifications.length > 0) {
-			where.AND.push({ classification: { in: normalClassifications } });
-		} else {
+		if (!where) {
 			return {
 				voteEvents: [],
 				totalCount: 0,
@@ -219,41 +195,42 @@ const isOverlapping = (
 	return startA <= endB && startB <= endA;
 };
 
-const organizationsOption = () => {
+const assemblyOptions = computed<FilterOption[]>(() => {
 	const reps =
 		organizations.value?.filter(
 			(o) => o.classification === 'HOUSE_OF_REPRESENTATIVE',
-		) || [];
+		) ?? [];
 	const sens =
 		organizations.value?.filter(
 			(o) => o.classification === 'HOUSE_OF_SENATE',
-		) || [];
+		) ?? [];
+	const termOptions = (orgs: typeof reps) =>
+		orgs.map((o) => ({ label: `ชุดที่ ${o.term ?? '-'}`, value: o.id }));
+	const fullLabel = (o: (typeof reps)[number]) =>
+		`${o.abbreviation ?? ''} ชุดที่ ${o.term ?? '-'}`;
 
-	const singleOptions =
-		organizations.value?.map((o) => ({
-			label: `${o.abbreviation ?? ''} ชุดที่ ${o.term ?? '-'}`,
-			value: o.id,
-			term: o.term ?? 0,
-		})) || [];
-
-	const overlappingOptions = reps.flatMap((rep) =>
-		sens
-			.filter((sen) => isOverlapping(rep, sen))
-			.map((sen) => ({
-				label: `${rep.abbreviation ?? ''} ชุดที่ ${rep.term ?? '-'}, ${
-					sen.abbreviation ?? ''
-				} ชุดที่ ${sen.term ?? '-'}`,
-				value: `${rep.id}|${sen.id}`,
-				term: Math.max(rep.term ?? 0, sen.term ?? 0),
-			})),
-	);
-
-	singleOptions.sort((a, b) => b.term - a.term);
-	overlappingOptions.sort((a, b) => b.term - a.term);
-
-	const allOptions = [...singleOptions, ...overlappingOptions];
-	return allOptions;
-};
+	return [
+		{ label: 'All assemblies', value: 'ALL' },
+		{
+			label: 'สส.',
+			value: 'HOUSE_OF_REPRESENTATIVE',
+			children: termOptions(reps),
+		},
+		{ label: 'สว.', value: 'HOUSE_OF_SENATE', children: termOptions(sens) },
+		{
+			label: 'สภาร่วม (ลงมติร่วมกัน)',
+			value: 'JOINT_SITTING',
+			children: reps.flatMap((rep) =>
+				sens
+					.filter((sen) => isOverlapping(rep, sen))
+					.map((sen) => ({
+						label: `${fullLabel(rep)}, ${fullLabel(sen)}`,
+						value: `${rep.id}|${sen.id}`,
+					})),
+			),
+		},
+	];
+});
 </script>
 
 <template>
@@ -273,20 +250,8 @@ const organizationsOption = () => {
 			<VoteEventFilter
 				v-model:filters="filters"
 				class="w-xs sticky top-16 -mr-4 max-h-[calc(100dvh-5rem)] shrink-0 overflow-y-auto pr-4"
-				:assemblies-option="[
-					{ label: 'All assemblies', value: 'ALL' },
-					...(organizationsOption() ?? []).map((o) => ({
-						label: o.label,
-						value: o.value,
-					})),
-				]"
-				:status-options="[
-					{ label: 'All statuses', value: 'ALL' },
-					...statusOption.map((status) => ({
-						label: status,
-						value: status,
-					})),
-				]"
+				:assemblies-option="assemblyOptions"
+				:status-options="statusOptions"
 				:classification-option="[
 					...classificationOption.map((c) => ({
 						label: voteEventTypeLabel[c],

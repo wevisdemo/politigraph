@@ -5,6 +5,8 @@ import {
 	matchCreatedVotes,
 	runWithRetries,
 	validateVotes,
+	voteEventWarningChecks,
+	voteWarningChecks,
 } from '~/utils/votes';
 import { describe, expect, test, vi } from 'vitest';
 
@@ -195,6 +197,42 @@ describe('validateVotes', () => {
 
 		expect(result.errors).toHaveLength(0);
 		expect(result.warnings).toHaveLength(0);
+	});
+});
+
+describe('warning check where fragments match their predicates', () => {
+	const matches = (where: object, node: Record<string, unknown>): boolean =>
+		Object.entries(where).every(([key, filter]) => {
+			if (key === 'OR') {
+				return (filter as object[]).some((w) => matches(w, node));
+			}
+			if (filter === null) return node[key] === null;
+			if (!('eq' in filter)) throw new Error(`Unsupported filter on ${key}`);
+			return (node[key] ?? null) === filter.eq;
+		});
+
+	const voteFixtures = [
+		createVote(),
+		createVote({ vote_order: null }),
+		createVote({ vote_order: '' }),
+		createVote({ badge_number: null }),
+		createVote({ badge_number: '' }),
+		createVote({ vote_order: ' ' }),
+		createVote({ voter: null }),
+		createVote({ voter_affiliation: null }),
+	];
+
+	test.each(Object.entries(voteWarningChecks))('%s', (_, check) => {
+		voteFixtures.forEach((vote) =>
+			expect(matches(check.where, vote)).toBe(check.isIssue(vote)),
+		);
+	});
+
+	test.each(Object.entries(voteEventWarningChecks))('%s', (_, check) => {
+		[{ result: null }, { result: '' }, { result: 'ผ่าน' }].forEach(
+			(voteEvent) =>
+				expect(matches(check.where, voteEvent)).toBe(check.isIssue(voteEvent)),
+		);
 	});
 });
 

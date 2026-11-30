@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import type { FilterOption } from '~/components/form/filter-options.vue';
+
 const props = defineProps<{
-	statusOptions: { label: string; value: string }[];
-	classificationOption: { label: string; value: string }[];
-	assembliesOption: { label: string; value: string }[];
+	statusOptions: FilterOption[];
+	classificationOption: FilterOption[];
+	assembliesOption: FilterOption[];
 }>();
 
 const filters = defineModel<{
@@ -28,14 +30,6 @@ const resetFilter = () => {
 			</button>
 		</div>
 		<FormFilterOptions
-			v-model="filters.assembly"
-			label="Assembly"
-			type="radio"
-			name="vote-event-assembly-filter"
-			:options="props.assembliesOption"
-		/>
-
-		<FormFilterOptions
 			v-model="filters.status"
 			label="Status"
 			type="radio"
@@ -49,6 +43,14 @@ const resetFilter = () => {
 			type="multi-select"
 			name="vote-event-classification-filter"
 			:options="props.classificationOption"
+		/>
+
+		<FormFilterOptions
+			v-model="filters.assembly"
+			label="Assembly"
+			type="radio"
+			name="vote-event-assembly-filter"
+			:options="props.assembliesOption"
 		/>
 	</div>
 </template>

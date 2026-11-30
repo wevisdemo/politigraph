@@ -1,9 +1,19 @@
 <script setup lang="ts">
+import { ChevronDown16 } from '@carbon/icons-vue';
+
+export type FilterOption = {
+	label: string;
+	value: string;
+	helperText?: string;
+	class?: string;
+	children?: { label: string; value: string }[];
+};
+
 defineProps<{
 	type: 'radio' | 'multi-select';
 	label: string;
 	name: string;
-	options: { label: string; value: string }[];
+	options: FilterOption[];
 }>();
 
 const model = defineModel<string | string[]>();
@@ -12,14 +22,50 @@ const model = defineModel<string | string[]>();
 <template>
 	<cv-radio-group :legend-text="label" vertical>
 		<template v-if="type === 'radio'">
-			<cv-radio-button
-				v-for="opt in options"
-				:key="opt.value"
-				v-model="model"
-				:name="name"
-				:label="opt.label"
-				:value="opt.value"
-			/>
+			<template v-for="opt in options" :key="opt.value">
+				<details v-if="opt.children" class="group mb-2" open>
+					<summary
+						class="flex cursor-pointer list-none items-start gap-2 [&::-webkit-details-marker]:hidden"
+						:class="opt.class"
+					>
+						<ChevronDown16 class="mt-0.5 -rotate-90 group-open:rotate-0" />
+						<span>
+							{{ opt.label }}
+							<span v-if="opt.helperText" class="block text-xs">
+								{{ opt.helperText }}
+							</span>
+						</span>
+					</summary>
+					<div class="flex flex-col items-start pl-7 pt-2">
+						<cv-radio-button
+							v-for="child in [
+								{ label: 'ทั้งหมด', value: opt.value },
+								...opt.children,
+							]"
+							:key="child.value"
+							v-model="model"
+							:name="name"
+							:label="child.label"
+							:value="child.value"
+						/>
+					</div>
+				</details>
+				<div v-else class="mb-2 flex flex-col items-start" :class="opt.class">
+					<cv-radio-button
+						v-model="model"
+						:name="name"
+						:label="opt.label"
+						:value="opt.value"
+					/>
+					<p
+						v-if="opt.helperText"
+						class="pl-6.5 text-xs"
+						:class="opt.class ?? 'text-[#6F6F6F]'"
+					>
+						{{ opt.helperText }}
+					</p>
+				</div>
+			</template>
 		</template>
 
 		<template v-else-if="type === 'multi-select'">

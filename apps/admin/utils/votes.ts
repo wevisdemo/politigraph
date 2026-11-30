@@ -1,4 +1,9 @@
-import type { Vote, VoteEvent } from '@politigraph/graphql/genql';
+import type {
+	Vote,
+	VoteEvent,
+	VoteEventWhere,
+	VoteWhere,
+} from '@politigraph/graphql/genql';
 import { standardVoteOptions, voteCountKeyMap } from '~/constants/votes';
 
 export type VoteIssueType =
@@ -184,6 +189,85 @@ export function formatOrderRanges(orders: number[]) {
 		.join(', ');
 }
 
+type ValidatedVote = Pick<
+	Vote,
+	| 'id'
+	| 'vote_order'
+	| 'badge_number'
+	| 'option'
+	| 'voter_name_raw'
+	| 'voter_affiliation_raw'
+> & {
+	voter: { id: string } | null;
+	voter_affiliation: { id: string } | null;
+};
+
+const blankWhere = (field: 'vote_order' | 'badge_number'): VoteWhere[] => [
+	{ [field]: { eq: null } },
+	{ [field]: { eq: '' } },
+];
+
+/**
+ * Per-vote warnings, each as a client predicate and the `VoteWhere` matching the same votes.
+ * The list's complete/incomplete filter is built from the `where`s, so keep both in step.
+ */
+export const voteWarningChecks = {
+	MISSING_INFORMATION: {
+		isIssue: (vote: ValidatedVote) =>
+			!vote.id || !vote.vote_order || !vote.badge_number,
+		where: {
+			OR: [...blankWhere('vote_order'), ...blankWhere('badge_number')],
+		},
+	},
+	INVALID_VOTER_NAME: {
+		isIssue: (vote: ValidatedVote) => !vote.voter,
+		where: { voter: null },
+	},
+	UNLINKED_AFFILIATION: {
+		isIssue: (vote: ValidatedVote) => !vote.voter_affiliation,
+		where: { voter_affiliation: null },
+	},
+} satisfies Partial<
+	Record<
+		VoteIssueType,
+		{ isIssue: (vote: ValidatedVote) => boolean; where: VoteWhere }
+	>
+>;
+
+/**
+ * Vote event warnings, each as a client predicate and the `VoteEventWhere` matching the same events.
+ */
+export const voteEventWarningChecks = {
+	VOTE_RESULT_NOT_COMPLETED: {
+		isIssue: ({ result }: Pick<VoteEvent, 'result'>) => !result,
+		where: { OR: [{ result: { eq: null } }, { result: { eq: '' } }] },
+	},
+} satisfies Partial<
+	Record<
+		VoteIssueType,
+		{
+			isIssue: (voteEvent: Pick<VoteEvent, 'result'>) => boolean;
+			where: VoteEventWhere;
+		}
+	>
+>;
+
+/**
+ * Matches vote events whose detail page shows a data warning.
+ */
+export const incompleteVoteEventWhere: VoteEventWhere = {
+	OR: [
+		{
+			votes: {
+				some: {
+					OR: Object.values(voteWarningChecks).map(({ where }) => where),
+				},
+			},
+		},
+		...Object.values(voteEventWarningChecks).map(({ where }) => where),
+	],
+};
+
 /**
  * Lists vote event level notices, which never block publishing.
  *
@@ -197,7 +281,9 @@ export function getVoteEventNotices({
 		...(publish_status !== 'PUBLISHED'
 			? [{ type: 'UNPUBLISHED' as const }]
 			: []),
-		...(result ? [] : [{ type: 'VOTE_RESULT_NOT_COMPLETED' as const }]),
+		...(voteEventWarningChecks.VOTE_RESULT_NOT_COMPLETED.isIssue({ result })
+			? [{ type: 'VOTE_RESULT_NOT_COMPLETED' as const }]
+			: []),
 	];
 }
 
@@ -214,18 +300,7 @@ export function validateVotes({
 	VoteEvent,
 	'agree_count' | 'disagree_count' | 'abstain_count' | 'novote_count'
 > & {
-	votes: (Pick<
-		Vote,
-		| 'id'
-		| 'vote_order'
-		| 'badge_number'
-		| 'option'
-		| 'voter_name_raw'
-		| 'voter_affiliation_raw'
-	> & {
-		voter: { id: string } | null;
-		voter_affiliation: { id: string } | null;
-	})[];
+	votes: ValidatedVote[];
 }) {
 	const errors: VoteIssue[] = [];
 	const warnings: VoteIssue[] = [];
@@ -260,17 +335,11 @@ export function validateVotes({
 	);
 
 	votes.forEach((vote) => {
-		if (!vote.id || !vote.vote_order || !vote.badge_number) {
-			warnings.push({ type: 'MISSING_INFORMATION', id: vote.id });
-		}
-
-		if (!vote.voter) {
-			warnings.push({ type: 'INVALID_VOTER_NAME', id: vote.id });
-		}
-
-		if (!vote.voter_affiliation) {
-			warnings.push({ type: 'UNLINKED_AFFILIATION', id: vote.id });
-		}
+		Object.entries(voteWarningChecks).forEach(([type, { isIssue }]) => {
+			if (isIssue(vote)) {
+				warnings.push({ type: type as VoteIssueType, id: vote.id });
+			}
+		});
 
 		if (!standardVoteOptions.includes(vote.option)) {
 			errors.push({ type: 'INVALID_OPTION', id: vote.id });

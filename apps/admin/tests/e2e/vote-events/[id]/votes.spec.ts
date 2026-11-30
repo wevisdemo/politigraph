@@ -500,7 +500,7 @@ test.describe('Votes Management', () => {
 		);
 		seededOrganizationIds.push(party!.id);
 
-		const { voteEventId, votes } = await createVoteEventWithVotes(
+		const { voteEventId } = await createVoteEventWithVotes(
 			page,
 			`Affiliation Correction Test ${uniqueId}`,
 			['1', '2', '3'].map((order) => ({
@@ -533,7 +533,9 @@ test.describe('Votes Management', () => {
 			}),
 		).toHaveAttribute('href', /#40e8d904e0de80fe8d11edf816ab77e2$/);
 
-		const thirdRow = modal.locator(`tr[data-value="${votes[2]!.id}"]`);
+		const thirdRow = modal
+			.locator('tr')
+			.filter({ has: page.getByRole('cell', { name: '3', exact: true }) });
 		await expect(thirdRow).toContainText(party!.name);
 		await thirdRow.locator('.bx--checkbox-label').click();
 		await expect(thirdRow.getByRole('checkbox')).not.toBeChecked();
