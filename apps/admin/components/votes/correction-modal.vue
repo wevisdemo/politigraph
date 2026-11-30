@@ -1,29 +1,39 @@
 <script setup lang="ts">
-import type { Vote } from '@politigraph/graphql/genql';
+import { Launch16 } from '@carbon/icons-vue';
 import { closest } from 'fastest-levenshtein';
 
 const props = defineProps<{
 	visible: boolean;
-	votes: Pick<Vote, 'id' | 'vote_order' | 'badge_number' | 'voter_name_raw'>[];
-	peopleOptions: {
-		value: string;
-		name: string;
+	label: string;
+	sameAs: string;
+	howToUrl: string;
+	rows: {
+		id: string;
+		vote_order?: string | null;
+		badge_number?: string | null;
+		raw: string;
 	}[];
+	options: { value: string; label: string }[];
+	findPreferredValue?: (raw: string) => string | undefined;
 }>();
 
 defineEmits<{
 	(e: 'cancel'): void;
-	(e: 'submit', values: { voteId: string; voterId: string }[]): void;
+	(e: 'submit', values: { voteId: string; value: string }[]): void;
 }>();
 
-const peopleNames = computed(() => props.peopleOptions.map((p) => p.name));
+const optionLabels = computed(() => props.options.map(({ label }) => label));
+
+function suggest(raw: string) {
+	const preferredValue = props.findPreferredValue?.(raw);
+	return (
+		props.options.find(({ value }) => value === preferredValue)?.label ??
+		closest(raw, optionLabels.value)
+	);
+}
+
 const dataTable = computed(() =>
-	props.votes
-		.filter((vote) => vote.voter_name_raw !== null)
-		.map((vote) => ({
-			...vote,
-			suggestedName: closest(vote.voter_name_raw!, peopleNames.value),
-		})),
+	props.rows.map((row) => ({ ...row, suggestion: suggest(row.raw) })),
 );
 
 const selectedIds = ref<string[]>([]);
@@ -35,16 +45,15 @@ watchEffect(() => {
 });
 
 function selectAll() {
-	selectedIds.value = props.votes.map((vote) => vote.id);
+	selectedIds.value = dataTable.value.map((row) => row.id);
 }
 
 function getSubmitPayload() {
 	return dataTable.value
-		.filter((v) => selectedIds.value.includes(v.id))
-		.map((v) => ({
-			voteId: v.id,
-			voterId: props.peopleOptions.find((p) => p.name === v.suggestedName)!
-				.value,
+		.filter((row) => selectedIds.value.includes(row.id))
+		.map((row) => ({
+			voteId: row.id,
+			value: props.options.find(({ label }) => label === row.suggestion)!.value,
 		}));
 }
 </script>
@@ -59,19 +68,38 @@ function getSubmitPayload() {
 		@secondary-click="$emit('cancel')"
 		@modal-hide-request="$emit('cancel')"
 	>
-		<template #title> Review Suggested Name Corrections </template>
+		<template #title> Review Suggested {{ label }} Corrections </template>
 		<template #content>
-			<p class="mb-4">
-				We found {{ dataTable.length }} potential matches for the unrecognized
-				names. Please review the suggestions and uncheck any that are incorrect.
-			</p>
+			<div class="mb-4">
+				<p>ขั้นตอนการตรวจ:</p>
+				<p>
+					ตรวจสอบว่า Unrecognized {{ label }} {{ sameAs }} Suggested {{ label }}
+					ที่ควรจะเป็นหรือไม่
+				</p>
+				<p>หากชื่อตรง ให้ ☑ select ไว้ตามเดิม</p>
+				<p>
+					หากเจอชื่อที่ไม่ตรง ให้ ☐ deselect ชื่อนั้นและ
+					<a
+						:href="howToUrl"
+						target="_blank"
+						rel="noopener noreferrer"
+						class="inline-flex items-center gap-1"
+					>
+						ดูวิธีรับมือกรณีชื่อไม่ตรงกับ Suggested {{ label }}
+						<Launch16 />
+					</a>
+				</p>
+				<p>เมื่อตรวจครบทุกรายชื่อแล้ว ให้กดปุ่ม Replace the Selections</p>
+			</div>
 			<cv-data-table>
 				<template #headings>
 					<cv-data-table-heading>
 						<cv-checkbox
 							label="Select all"
 							hide-label
-							:checked="selectedIds.length === votes.length"
+							:checked="
+								dataTable.length > 0 && selectedIds.length === dataTable.length
+							"
 							@change="
 								(value: boolean) => {
 									if (value) {
@@ -85,7 +113,7 @@ function getSubmitPayload() {
 					</cv-data-table-heading>
 					<cv-data-table-heading heading="ลำดับที่" />
 					<cv-data-table-heading heading="เลขที่บัตร" />
-					<cv-data-table-heading heading="Unrecognized Name" />
+					<cv-data-table-heading :heading="`Unrecognized ${label}`" />
 					<cv-data-table-heading heading="Suggested Correction" />
 				</template>
 				<template #data>
@@ -101,7 +129,7 @@ function getSubmitPayload() {
 					>
 						<cv-data-table-cell>
 							<cv-checkbox
-								:label="row.suggestedName"
+								:label="row.suggestion"
 								hide-label
 								:checked="selectedIds.includes(row.id)"
 								@change="
@@ -116,9 +144,9 @@ function getSubmitPayload() {
 						<cv-data-table-cell>{{ row.vote_order }}</cv-data-table-cell>
 						<cv-data-table-cell>{{ row.badge_number }}</cv-data-table-cell>
 						<cv-data-table-cell class="text-[#DA1E28]">
-							{{ row.voter_name_raw }}
+							{{ row.raw }}
 						</cv-data-table-cell>
-						<cv-data-table-cell>{{ row.suggestedName }}</cv-data-table-cell>
+						<cv-data-table-cell>{{ row.suggestion }}</cv-data-table-cell>
 					</cv-data-table-row>
 				</template>
 			</cv-data-table>

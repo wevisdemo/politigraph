@@ -452,7 +452,11 @@ test.describe('Votes Management', () => {
 		await page.goto(`/vote-events/${voteEventId}/votes`);
 		await waitForTable(page);
 
-		await page.getByRole('button', { name: 'Review names' }).click();
+		await page
+			.getByRole('alert')
+			.filter({ hasText: 'Unrecognized Voter Names' })
+			.getByRole('button', { name: 'Review names' })
+			.click();
 
 		const modal = page.locator('.bx--modal.is-visible');
 		await expect(modal).toBeVisible();
@@ -460,8 +464,77 @@ test.describe('Votes Management', () => {
 
 		await expect(modal.getByText('ชื่อผิด นามสกุลผิด')).toBeVisible();
 		await expect(modal.getByRole('checkbox')).toHaveCount(2);
+		await expect(
+			modal.getByRole('link', {
+				name: 'ดูวิธีรับมือกรณีชื่อไม่ตรงกับ Suggested Name',
+			}),
+		).toHaveAttribute('href', /#40e8d904e0de80718cadf90ac92ca638$/);
 
 		await modal.getByRole('button', { name: 'Cancel' }).click();
 		await expect(modal).not.toBeVisible();
+	});
+
+	test('replace unrecognized affiliations with suggested corrections', async ({
+		page,
+	}) => {
+		const uniqueId = genId(test.info().workerIndex);
+		const party = await createTestOrganization(
+			page,
+			`พรรคแก้ไข${uniqueId}`,
+			'POLITICAL_PARTY',
+		);
+		seededOrganizationIds.push(party!.id);
+
+		const { voteEventId, votes } = await createVoteEventWithVotes(
+			page,
+			`Affiliation Correction Test ${uniqueId}`,
+			['1', '2', '3'].map((order) => ({
+				...DEFAULT_VOTE,
+				vote_order: order,
+				badge_number: `00${order}`,
+				voter_affiliation_raw: `พรรคแก้ไข ${uniqueId}`,
+			})),
+		);
+		seededVoteEventIds.push(voteEventId);
+
+		await page.goto(`/vote-events/${voteEventId}/votes`);
+		await waitForTable(page);
+
+		const affiliationAlert = page
+			.getByRole('alert')
+			.filter({ hasText: 'Unrecognized Affiliations' });
+		await expect(affiliationAlert).toContainText('3 Unrecognized Affiliations');
+		await affiliationAlert
+			.getByRole('button', { name: 'Review names' })
+			.click();
+
+		const modal = page.locator('.bx--modal.is-visible');
+		await expect(modal).toContainText(
+			'Review Suggested Affiliation Corrections',
+		);
+		await expect(
+			modal.getByRole('link', {
+				name: 'ดูวิธีรับมือกรณีชื่อไม่ตรงกับ Suggested Affiliation',
+			}),
+		).toHaveAttribute('href', /#40e8d904e0de80fe8d11edf816ab77e2$/);
+
+		const thirdRow = modal.locator(`tr[data-value="${votes[2]!.id}"]`);
+		await expect(thirdRow).toContainText(party!.name);
+		await thirdRow.locator('.bx--checkbox-label').click();
+		await expect(thirdRow.getByRole('checkbox')).not.toBeChecked();
+
+		await modal.getByRole('button', { name: 'Replace 2 selections' }).click();
+		await expect(modal).not.toBeVisible();
+		await expect(affiliationAlert).toContainText('1 Unrecognized Affiliations');
+
+		await saveVotes(page);
+		await expect(affiliationAlert).toContainText('1 Unrecognized Affiliations');
+
+		const links = await fetchVoteLinks(page, voteEventId);
+		expect(
+			Object.fromEntries(
+				links.map((vote) => [vote.vote_order, vote.voter_affiliation?.id]),
+			),
+		).toEqual({ '1': party!.id, '2': party!.id, '3': undefined });
 	});
 });

@@ -39,7 +39,8 @@ const CREATE_VOTES_CHUNK_SIZE = 50;
 const route = useRoute();
 const graphqlClient = useGraphqlClient();
 
-const isShowBatchNameCorrectionModal = ref(false);
+const isShowCorrectionModal = ref(false);
+const correctionKind = ref<'name' | 'affiliation'>('name');
 const isShowNotificationError = ref(false);
 const successToast = useToastNotification();
 const { isSaving, guardSave } = useSaveGuard(successToast);
@@ -115,6 +116,10 @@ const { data: voteEvent, refresh } = useAsyncData(
 				disagree_count: true,
 				novote_count: true,
 				abstain_count: true,
+				organizations: {
+					id: true,
+					classification: true,
+				},
 				links: {
 					__args: {
 						where: {
@@ -599,8 +604,69 @@ function scrollToRow(id: string) {
 		?.scrollIntoView({ behavior: 'smooth' });
 }
 
+const correctionTypes = new Map<VoteIssueType, 'name' | 'affiliation'>([
+	['INVALID_VOTER_NAME', 'name'],
+	['UNLINKED_AFFILIATION', 'affiliation'],
+]);
+
+function findPreferredAffiliationId(raw: string) {
+	const senates = voteEvent.value?.organizations.filter(
+		({ classification }) => classification === 'HOUSE_OF_SENATE',
+	);
+	return raw.includes('วุฒิสภา') && senates?.length === 1
+		? senates[0]!.id
+		: undefined;
+}
+
+function toCorrectionRows(
+	votes: (typeof votesWithSelectedVoters.value)[number][],
+	rawField: 'voter_name_raw' | 'voter_affiliation_raw',
+) {
+	return votes.flatMap(({ id, vote_order, badge_number, ...vote }) =>
+		vote[rawField]
+			? [{ id, vote_order, badge_number, raw: vote[rawField] }]
+			: [],
+	);
+}
+
+const correctionConfig = computed(() =>
+	correctionKind.value === 'name'
+		? {
+				label: 'Name',
+				sameAs: 'เป็นบุคคลเดียวกันกับ',
+				howToUrl:
+					'https://puwevis.notion.site/politigraphadmin#40e8d904e0de80718cadf90ac92ca638',
+				options: peopleOptions.value,
+				rows: toCorrectionRows(
+					votesWithSelectedVoters.value.filter((vote) => !vote.voter),
+					'voter_name_raw',
+				),
+			}
+		: {
+				label: 'Affiliation',
+				sameAs: 'เป็นสังกัดเดียวกันกับ',
+				howToUrl:
+					'https://puwevis.notion.site/politigraphadmin#40e8d904e0de80fe8d11edf816ab77e2',
+				options: affiliationOptions.value,
+				findPreferredValue: findPreferredAffiliationId,
+				rows: toCorrectionRows(
+					votesWithSelectedVoters.value.filter(
+						(vote) => !vote.voter_affiliation,
+					),
+					'voter_affiliation_raw',
+				),
+			},
+);
+
+function submitCorrections(values: { voteId: string; value: string }[]) {
+	const select =
+		correctionKind.value === 'name' ? selectVoter : selectAffiliation;
+	values.forEach(({ voteId, value }) => select(voteId, value));
+	isShowCorrectionModal.value = false;
+}
+
 function getIssueActionLabel(type: VoteIssueType, ids: string[]) {
-	if (type === 'INVALID_VOTER_NAME') return 'Review names';
+	if (correctionTypes.has(type)) return 'Review names';
 	if (!ids.length) return undefined;
 
 	const order = voteEvent.value?.votes.find(
@@ -610,8 +676,10 @@ function getIssueActionLabel(type: VoteIssueType, ids: string[]) {
 }
 
 function onIssueAction({ type, ids }: { type: VoteIssueType; ids: string[] }) {
-	if (type === 'INVALID_VOTER_NAME') {
-		isShowBatchNameCorrectionModal.value = true;
+	const kind = correctionTypes.get(type);
+	if (kind) {
+		correctionKind.value = kind;
+		isShowCorrectionModal.value = true;
 	} else if (ids[0]) {
 		scrollToRow(ids[0]);
 	}
@@ -687,17 +755,12 @@ function onIssueAction({ type, ids }: { type: VoteIssueType; ids: string[] }) {
 		</div>
 	</div>
 
-	<VotesBatchNameCorrectionModal
-		v-if="voteEvent && peopleOptions"
-		:visible="isShowBatchNameCorrectionModal"
-		:votes="votesWithSelectedVoters.filter((v) => !v.voter)"
-		:people-options
-		@submit="
-			(values) => {
-				values.forEach(({ voteId, voterId }) => selectVoter(voteId, voterId));
-				isShowBatchNameCorrectionModal = false;
-			}
-		"
-		@cancel="isShowBatchNameCorrectionModal = false"
+	<VotesCorrectionModal
+		v-if="correctionConfig.options?.length"
+		v-bind="correctionConfig"
+		:visible="isShowCorrectionModal"
+		:options="correctionConfig.options"
+		@submit="submitCorrections"
+		@cancel="isShowCorrectionModal = false"
 	/>
 </template>
