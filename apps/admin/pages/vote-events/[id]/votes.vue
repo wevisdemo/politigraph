@@ -3,6 +3,7 @@ import type {
 	OrganizationMember_votesUpdateFieldInput,
 	PersonVotesUpdateFieldInput,
 	Vote,
+	VoteEvent,
 	VoteEventUpdateInput,
 	VoteUpdateInput,
 } from '@politigraph/graphql/genql';
@@ -43,16 +44,21 @@ const isShowNotificationError = ref(false);
 const successToast = useToastNotification();
 const { isSaving, guardSave } = useSaveGuard(successToast);
 const originalVotesMap = ref<Record<string, Partial<Vote>>>({});
-const originalCount = reactive<
-	Record<
-		'agree_count' | 'disagree_count' | 'novote_count' | 'abstain_count',
-		number | null
+const originalSummary = reactive<
+	Pick<
+		VoteEvent,
+		| 'agree_count'
+		| 'disagree_count'
+		| 'novote_count'
+		| 'abstain_count'
+		| 'result'
 	>
 >({
 	agree_count: null,
 	disagree_count: null,
 	novote_count: null,
 	abstain_count: null,
+	result: null,
 });
 
 const editedRows = ref<Set<string>>(new Set());
@@ -135,10 +141,11 @@ const { data: voteEvent, refresh } = useAsyncData(
 		});
 		isShowNotificationError.value = voteEvent.publish_status === 'ERROR';
 
-		originalCount.agree_count = voteEvent.agree_count;
-		originalCount.disagree_count = voteEvent.disagree_count;
-		originalCount.novote_count = voteEvent.novote_count;
-		originalCount.abstain_count = voteEvent.abstain_count;
+		originalSummary.agree_count = voteEvent.agree_count;
+		originalSummary.disagree_count = voteEvent.disagree_count;
+		originalSummary.novote_count = voteEvent.novote_count;
+		originalSummary.abstain_count = voteEvent.abstain_count;
+		originalSummary.result = voteEvent.result;
 		originalVotesMap.value = {};
 		selectedVoterIds.value = {};
 		selectedAffiliationIds.value = {};
@@ -308,14 +315,14 @@ async function linkVotes(
 async function onSaveChanges() {
 	if (!voteEvent.value) return;
 
-	const summaryCountKeyChanges = Object.entries(originalCount)
+	const summaryKeyChanges = Object.entries(originalSummary)
 		.filter(
 			([key, value]) =>
 				voteEvent.value &&
 				key in voteEvent.value &&
-				value !== voteEvent.value[key as keyof typeof originalCount],
+				value !== voteEvent.value[key as keyof typeof originalSummary],
 		)
-		.map(([key]) => key as keyof typeof originalCount);
+		.map(([key]) => key as keyof typeof originalSummary);
 
 	const allVotes = voteEvent.value?.votes ?? [];
 	const existingIds = new Set(Object.keys(originalVotesMap.value));
@@ -331,15 +338,13 @@ async function onSaveChanges() {
 	);
 
 	if (
-		summaryCountKeyChanges.length +
-			rowsToPatch.length +
-			toDeleteIds.value.size ===
+		summaryKeyChanges.length + rowsToPatch.length + toDeleteIds.value.size ===
 		0
 	)
 		return;
 
 	if (
-		summaryCountKeyChanges.length ||
+		summaryKeyChanges.length ||
 		(voteEvent.value.publish_status === 'ERROR' &&
 			!voteValidationResult.value?.errors.length) ||
 		(voteEvent.value.publish_status === 'UNPUBLISHED' &&
@@ -364,7 +369,7 @@ async function onSaveChanges() {
 							['publish_status'] satisfies UpdateFields<VoteEventUpdateInput>,
 						),
 						...Object.fromEntries(
-							summaryCountKeyChanges.map((key) => [
+							summaryKeyChanges.map((key) => [
 								key,
 								{ set: voteEvent.value![key] },
 							]),

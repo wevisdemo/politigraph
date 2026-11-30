@@ -5,9 +5,10 @@ import type {
 } from '@politigraph/graphql/genql';
 import { useForm } from '@tanstack/vue-form';
 import { voteEventTypes } from '~/constants/vote-event';
+import { voteIssueCopy } from '~/constants/votes';
 import { withStartDate } from '~/utils/date';
 import type { UpdateFields } from '~/utils/update-input';
-import { validateVotes } from '~/utils/votes';
+import { getVoteEventNotices, validateVotes } from '~/utils/votes';
 import { diff } from 'radash';
 
 definePageMeta({
@@ -238,14 +239,14 @@ const voteValidationResult = computed(
 		}),
 );
 
-const issueSummary = computed(() => {
-	const errs = voteValidationResult.value?.errors.length ?? 0;
-	const warns = voteValidationResult.value?.warnings.length ?? 0;
-	const parts: string[] = [];
-	if (errs) parts.push(`Found ${errs} error${errs === 1 ? '' : 's'}`);
-	if (warns) parts.push(`${warns} warning${warns === 1 ? '' : 's'}`);
-	return `${parts.join(' and ')} with votes`;
-});
+const voteEventNotices = computed(() =>
+	voteEventData.value
+		? getVoteEventNotices({
+				result: voteEventFormStore.value.values.result ?? null,
+				publish_status: voteEventData.value.publish_status,
+			})
+		: [],
+);
 
 async function togglePublishStatus() {
 	const { updateVoteEvents } = await graphqlClient.mutation({
@@ -306,6 +307,7 @@ async function togglePublishStatus() {
 				"
 				:is-publishing-disabled="!!voteValidationResult?.errors.length"
 				:is-save-disabled="!canSubmit || isSaving"
+				hide-unpublished-notice
 				@toggle-publish-status="togglePublishStatus"
 				@save="guardSave(voteEventFormInput.handleSubmit)"
 			/>
@@ -323,9 +325,23 @@ async function togglePublishStatus() {
 		hide-close-button
 		:kind="voteValidationResult.errors.length ? 'error' : 'warning'"
 		title="Vote data needs review"
-		:sub-title="issueSummary"
+		:sub-title="
+			voteValidationResult.errors.length
+				? 'มตินี้จะยังไม่สามารถกดปุ่ม Published ได้จนกว่าจะแก้ไข ERROR ทั้งหมด'
+				: undefined
+		"
 		action-label="Review"
 		@action="$router.push(`./${voteEventData?.id}/votes`)"
+	/>
+	<cv-inline-notification
+		v-for="{ type } in voteEventNotices"
+		:key="type"
+		class="mb-2 mt-0 pr-2"
+		low-contrast
+		hide-close-button
+		kind="warning"
+		:title="voteIssueCopy[type].title"
+		:sub-title="voteIssueCopy[type].description"
 	/>
 
 	<form
@@ -336,7 +352,7 @@ async function togglePublishStatus() {
 			}
 		"
 	>
-		<div class="mt-4 flex flex-col items-start gap-8 md:flex-row">
+		<div class="mt-4 flex flex-col items-start gap-6 md:flex-row">
 			<div class="basis-2/4 bg-white p-4">
 				<div class="flex flex-col gap-6">
 					<div class="flex flex-col gap-1">
@@ -432,19 +448,6 @@ async function togglePublishStatus() {
 								/>
 							</template>
 						</voteEventFormInput.Field>
-						<voteEventFormInput.Field name="result">
-							<template #default="{ field }">
-								<cv-select
-									label="Result"
-									:model-value="field.state.value"
-									@update:model-value="field.handleChange"
-								>
-									<cv-select-option :value="null" />
-									<cv-select-option value="ผ่าน"> ผ่าน </cv-select-option>
-									<cv-select-option value="ไม่ผ่าน"> ไม่ผ่าน </cv-select-option>
-								</cv-select>
-							</template>
-						</voteEventFormInput.Field>
 						<voteEventFormInput.Field name="description">
 							<template #default="{ field }">
 								<cv-text-area
@@ -476,15 +479,16 @@ async function togglePublishStatus() {
 				</div>
 			</div>
 
-			<div class="basis-2/4 bg-white">
-				<div class="mb-3 flex flex-col gap-2 p-4">
-					<h4>Vote Summary (Original)</h4>
-
-					<p class="text-sm">
-						ข้อมูลสรุปผลคะแนนที่ OCR จากหัวเอกสารบันทึกผลการลงมติ
-						โดยระบบจะใช้ผลคะแนนนี้ในการตรวจสอบข้อมูลการลงมติ (Votes)
-						ว่าถูกต้องตรงกันหรือไม่
-					</p>
+			<div class="flex basis-2/4 flex-col gap-6">
+				<div class="flex flex-col gap-8 bg-white p-4">
+					<div class="flex flex-col gap-1">
+						<h4>Vote Summary (Original)</h4>
+						<p class="text-xs opacity-70">
+							ข้อมูลสรุปผลคะแนนที่ OCR จากหัวเอกสารบันทึกผลการลงมติ
+							โดยระบบจะใช้ผลคะแนนนี้ในการตรวจสอบข้อมูลการลงมติ (Votes)
+							ว่าถูกต้องตรงกันหรือไม่
+						</p>
+					</div>
 
 					<div v-if="!voteEventData" class="grid grid-cols-2 gap-2">
 						<cv-button-skeleton v-for="i in 4" :key="i" size="field" />
@@ -547,6 +551,16 @@ async function togglePublishStatus() {
 							</voteEventFormInput.Field>
 						</div>
 					</div>
+
+					<voteEventFormInput.Field v-if="voteEventData" name="result">
+						<template #default="{ field }">
+							<VoteEventResultSelect
+								class="max-w-xs"
+								:model-value="field.state.value"
+								@update:model-value="field.handleChange"
+							/>
+						</template>
+					</voteEventFormInput.Field>
 				</div>
 				<VoteEventCollection
 					:vote-event-id="voteEventData?.id"

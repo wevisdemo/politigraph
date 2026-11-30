@@ -6,6 +6,7 @@ import { standardVoteOptions, voteCountKeyMap } from '~/constants/votes';
 type VoteEventProp = Pick<
 	VoteEvent,
 	| 'publish_status'
+	| 'result'
 	| 'agree_count'
 	| 'disagree_count'
 	| 'novote_count'
@@ -87,6 +88,15 @@ const options = computed(() => [
 				{{ options.reduce((acc, option) => acc + (option.tableCount ?? 0), 0) }}
 			</div>
 		</div>
+		<VoteEventResultSelect
+			v-if="voteEvent"
+			:model-value="voteEvent.result"
+			@update:model-value="
+				(value: string | null) => {
+					if (voteEvent) voteEvent.result = value;
+				}
+			"
+		/>
 	</div>
 </template>
 

@@ -194,10 +194,10 @@ export function getVoteEventNotices({
 	publish_status,
 }: Pick<VoteEvent, 'result' | 'publish_status'>): VoteIssue[] {
 	return [
-		...(result ? [] : [{ type: 'VOTE_RESULT_NOT_COMPLETED' as const }]),
 		...(publish_status !== 'PUBLISHED'
 			? [{ type: 'UNPUBLISHED' as const }]
 			: []),
+		...(result ? [] : [{ type: 'VOTE_RESULT_NOT_COMPLETED' as const }]),
 	];
 }
 

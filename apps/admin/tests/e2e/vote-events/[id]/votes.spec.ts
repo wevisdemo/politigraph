@@ -392,7 +392,7 @@ test.describe('Votes Management', () => {
 		);
 	});
 
-	test('edit summary counts', async ({ page }) => {
+	test('edit summary counts and vote result', async ({ page }) => {
 		const { voteEventId } = await createVoteEventWithVotes(
 			page,
 			`Summary Test ${genId(test.info().workerIndex)}`,
@@ -409,12 +409,28 @@ test.describe('Votes Management', () => {
 		const firstSummaryInput = page
 			.locator('div:has(> h4:text("Vote Summary")) input[type="number"]')
 			.first();
+		const resultSelect = page.getByLabel('Vote Result');
+		const resultAlert = page.getByText('Vote Result is not completed');
+		await expect(resultAlert).toBeVisible();
+
 		await firstSummaryInput.fill('5');
+		await resultSelect.selectOption('ไม่ผ่าน');
+		await expect(resultAlert).toBeHidden();
 		await saveVotes(page);
 
 		await page.reload();
 		await waitForTable(page);
 		await expect(firstSummaryInput).toHaveValue('5');
+		await expect(resultSelect).toHaveValue('ไม่ผ่าน');
+		await expect(resultAlert).toBeHidden();
+
+		await resultSelect.selectOption('');
+		await saveVotes(page);
+
+		await page.reload();
+		await waitForTable(page);
+		await expect(resultSelect).toHaveValue('');
+		await expect(resultAlert).toBeVisible();
 	});
 
 	test('open batch name correction modal', async ({ page }) => {
