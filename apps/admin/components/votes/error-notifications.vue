@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { InformationSquareFilled16, Launch16 } from '@carbon/icons-vue';
+import { InformationSquareFilled16 } from '@carbon/icons-vue';
 import { voteIssueCopy } from '~/constants/votes';
 import {
 	formatOrderRanges,
@@ -73,14 +73,7 @@ const reOcrIssueUrl = computed(
 			<InformationSquareFilled16 class="shrink-0" />
 			หากพบรายชื่อตกหล่นเกิน 15 คน หรือข้อมูลจำนวนมากไม่ตรงกับเอกสารต้นฉบับ
 			ทำให้ยากต่อการแก้ไข
-			<a
-				:href="reOcrIssueUrl"
-				target="_blank"
-				rel="noopener noreferrer"
-				class="inline-flex items-center gap-1"
-			>
-				แจ้ง OCR มตินี้ใหม่ <Launch16 />
-			</a>
+			<UiExternalLink :href="reOcrIssueUrl">แจ้ง OCR มตินี้ใหม่</UiExternalLink>
 		</p>
 		<cv-inline-notification
 			v-for="{ kind, type, title, subTitle, ids } in issueGroups"

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Launch16 } from '@carbon/icons-vue';
 import { closest } from 'fastest-levenshtein';
 
 const props = defineProps<{
@@ -79,15 +78,9 @@ function getSubmitPayload() {
 				<p>หากชื่อตรง ให้ ☑ select ไว้ตามเดิม</p>
 				<p>
 					หากเจอชื่อที่ไม่ตรง ให้ ☐ deselect ชื่อนั้นและ
-					<a
-						:href="howToUrl"
-						target="_blank"
-						rel="noopener noreferrer"
-						class="inline-flex items-center gap-1"
-					>
+					<UiExternalLink :href="howToUrl">
 						ดูวิธีรับมือกรณีชื่อไม่ตรงกับ Suggested {{ label }}
-						<Launch16 />
-					</a>
+					</UiExternalLink>
 				</p>
 				<p>เมื่อตรวจครบทุกรายชื่อแล้ว ให้กดปุ่ม Replace the Selections</p>
 			</div>

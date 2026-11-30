@@ -261,7 +261,8 @@ const organizationsOption = () => {
 		<cv-breadcrumb-item><a href="/admin">Datasets</a></cv-breadcrumb-item>
 		<cv-breadcrumb-item>Vote Events</cv-breadcrumb-item>
 	</cv-breadcrumb>
-	<h1 class="mb-8 mt-4 font-normal">Vote Events</h1>
+	<h1 class="mb-4 mt-4 font-normal">Vote Events</h1>
+	<VoteEventHowToLink class="mb-8" />
 	<cv-data-table-skeleton
 		v-if="!data"
 		title="Vote Events"

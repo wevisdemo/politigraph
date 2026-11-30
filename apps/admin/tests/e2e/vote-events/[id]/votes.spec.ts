@@ -390,6 +390,21 @@ test.describe('Votes Management', () => {
 		expect(reOcrUrl.searchParams.get('vote-event-url')).toMatch(
 			new RegExp(`/admin/vote-events/${voteEventId}$`),
 		);
+
+		await expect(
+			page.getByRole('link', { name: 'อ่านวิธีตรวจสอบข้อมูลการลงมติ' }),
+		).toHaveAttribute(
+			'href',
+			/politigraphadmin#3f48d904e0de806498afe39930fc067f$/,
+		);
+
+		const backToTop = page.getByRole('button', { name: 'Back to top' });
+		await page.setViewportSize({ width: 1280, height: 300 });
+		await expect(backToTop).toBeHidden();
+		await page.mouse.wheel(0, 700);
+		await backToTop.click();
+		await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+		await expect(backToTop).toBeHidden();
 	});
 
 	test('edit summary counts and vote result', async ({ page }) => {

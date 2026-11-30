@@ -72,6 +72,7 @@ const save = computed(() => ({
 		<h1 class="md:min-w-xl font-normal">
 			{{ title }}
 		</h1>
+		<slot />
 	</div>
 
 	<cv-inline-notification

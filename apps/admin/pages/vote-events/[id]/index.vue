@@ -310,7 +310,9 @@ async function togglePublishStatus() {
 				hide-unpublished-notice
 				@toggle-publish-status="togglePublishStatus"
 				@save="guardSave(voteEventFormInput.handleSubmit)"
-			/>
+			>
+				<VoteEventHowToLink />
+			</UiEntityHeader>
 		</template>
 	</voteEventFormInput.Subscribe>
 

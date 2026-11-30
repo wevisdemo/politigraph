@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ArrowUp16 } from '@carbon/icons-vue';
 import type {
 	OrganizationMember_votesUpdateFieldInput,
 	PersonVotesUpdateFieldInput,
@@ -39,6 +40,8 @@ const CREATE_VOTES_CHUNK_SIZE = 50;
 const route = useRoute();
 const graphqlClient = useGraphqlClient();
 
+const { y: scrollY } = useWindowScroll({ behavior: 'smooth' });
+const { height: windowHeight } = useWindowSize();
 const isShowCorrectionModal = ref(false);
 const correctionKind = ref<'name' | 'affiliation'>('name');
 const isShowNotificationError = ref(false);
@@ -687,37 +690,36 @@ function onIssueAction({ type, ids }: { type: VoteIssueType; ids: string[] }) {
 </script>
 
 <template>
-	<div class="relative">
-		<cv-breadcrumb no-trailing-slash>
-			<cv-breadcrumb-item><a href="/admin">Datasets</a></cv-breadcrumb-item>
-			<cv-breadcrumb-item>
-				<a href="/admin/vote-events">Vote Events</a>
-			</cv-breadcrumb-item>
-			<cv-breadcrumb-item>
-				<a
-					:href="`/admin/vote-events/${voteEvent?.id}`"
-					class="max-w-sm overflow-hidden text-ellipsis whitespace-nowrap"
-					>{{ voteEvent?.title }}</a
-				>
-			</cv-breadcrumb-item>
-			<cv-breadcrumb-item>Votes</cv-breadcrumb-item>
-		</cv-breadcrumb>
+	<div class="relative flex flex-col gap-6">
+		<div class="flex flex-col">
+			<cv-breadcrumb no-trailing-slash>
+				<cv-breadcrumb-item><a href="/admin">Datasets</a></cv-breadcrumb-item>
+				<cv-breadcrumb-item>
+					<a href="/admin/vote-events">Vote Events</a>
+				</cv-breadcrumb-item>
+				<cv-breadcrumb-item>
+					<a
+						:href="`/admin/vote-events/${voteEvent?.id}`"
+						class="max-w-sm overflow-hidden text-ellipsis whitespace-nowrap"
+						>{{ voteEvent?.title }}</a
+					>
+				</cv-breadcrumb-item>
+				<cv-breadcrumb-item>Votes</cv-breadcrumb-item>
+			</cv-breadcrumb>
 
-		<FeedbackToast
-			:notification="successToast.notification"
-			@close="successToast.hide"
-		/>
-
-		<UiEntityHeader
-			:title="voteEvent ? `Votes - ${voteEvent.title}` : undefined"
-			:publish-status="voteEvent?.publish_status"
-			:original-document-url="voteEvent?.links[0]?.url"
-			:is-publishing-disabled="!!voteValidationResult?.errors.length"
-			:is-save-disabled="isSaving"
-			hide-unpublished-notice
-			@toggle-publish-status="togglePublishStatus"
-			@save="guardSave(onSaveChanges)"
-		/>
+			<UiEntityHeader
+				:title="voteEvent ? `Votes - ${voteEvent.title}` : undefined"
+				:publish-status="voteEvent?.publish_status"
+				:original-document-url="voteEvent?.links[0]?.url"
+				:is-publishing-disabled="!!voteValidationResult?.errors.length"
+				:is-save-disabled="isSaving"
+				hide-unpublished-notice
+				@toggle-publish-status="togglePublishStatus"
+				@save="guardSave(onSaveChanges)"
+			>
+				<VoteEventHowToLink />
+			</UiEntityHeader>
+		</div>
 
 		<VotesErrorNotifications
 			v-if="voteEvent && voteValidationResult"
@@ -729,7 +731,7 @@ function onIssueAction({ type, ids }: { type: VoteIssueType; ids: string[] }) {
 			@action="onIssueAction"
 		/>
 
-		<div class="relative flex flex-col-reverse items-start gap-4 md:flex-row">
+		<div class="relative flex flex-col-reverse items-start gap-6 md:flex-row">
 			<VotesTable
 				v-model:active-editing-cell="activeEditingCell"
 				v-model:to-delete-ids="toDeleteIds"
@@ -754,6 +756,20 @@ function onIssueAction({ type, ids }: { type: VoteIssueType; ids: string[] }) {
 			/>
 		</div>
 	</div>
+
+	<FeedbackToast
+		:notification="successToast.notification"
+		@close="successToast.hide"
+	/>
+
+	<cv-button
+		v-if="scrollY > windowHeight"
+		class="fixed bottom-8 left-1/2 z-10 -translate-x-1/2"
+		:icon="ArrowUp16"
+		@click="scrollY = 0"
+	>
+		Back to top
+	</cv-button>
 
 	<VotesCorrectionModal
 		v-if="correctionConfig.options?.length"
