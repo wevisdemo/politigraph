@@ -138,34 +138,38 @@ const savePeople = async () => {
 </script>
 
 <template>
-	<cv-breadcrumb no-trailing-slash>
-		<cv-breadcrumb-item><a href="/admin">Datasets</a></cv-breadcrumb-item>
-		<cv-breadcrumb-item><a href="/admin/people">People</a></cv-breadcrumb-item>
-	</cv-breadcrumb>
-
 	<FeedbackToast :notification="toast.notification" @close="toast.hide" />
 
-	<UiEntityHeader
-		:title="personName"
-		save-label="Create"
-		:save-icon="Add16"
-		:is-save-disabled="isSaving"
-		@save="guardSave(savePeople)"
-	/>
-	<div class="flex flex-col items-start gap-4 md:flex-row">
-		<div class="flex-1">
-			<PeopleDetail
-				v-model="peopleDetailData"
-				:preview-image="previewImage"
-				@crop="setImageBlob"
+	<UiDatasetPage
+		:breadcrumbs="[
+			{ label: 'People', href: '/admin/people' },
+			{ label: 'New' },
+		]"
+	>
+		<template #header>
+			<UiEntityHeader
+				:title="personName"
+				save-label="Create"
+				:save-icon="Add16"
+				:is-save-disabled="isSaving"
+				@save="guardSave(savePeople)"
 			/>
+		</template>
+		<div class="flex flex-col items-start gap-4 md:flex-row">
+			<div class="flex-1">
+				<PeopleDetail
+					v-model="peopleDetailData"
+					:preview-image="previewImage"
+					@crop="setImageBlob"
+				/>
+			</div>
+			<div class="flex flex-1 flex-col space-y-4 bg-white p-4">
+				<h4 class="mb-1 pt-2">Membership</h4>
+				<p class="text-sm text-neutral-600">การเป็นสมาชิกในองค์กรต่างๆ</p>
+				<p class="py-12 text-center text-sm">
+					ต้องสร้างบุคคลใหม่ให้เสร็จเรียบร้อยก่อนถึงจะสามารถเพิ่มการเป็นสมาชิกได้
+				</p>
+			</div>
 		</div>
-		<div class="flex flex-1 flex-col space-y-4 bg-white p-4">
-			<h4 class="mb-1 pt-2">Membership</h4>
-			<p class="text-sm text-neutral-600">การเป็นสมาชิกในองค์กรต่างๆ</p>
-			<p class="py-12 text-center text-sm">
-				ต้องสร้างบุคคลใหม่ให้เสร็จเรียบร้อยก่อนถึงจะสามารถเพิ่มการเป็นสมาชิกได้
-			</p>
-		</div>
-	</div>
+	</UiDatasetPage>
 </template>

@@ -297,21 +297,10 @@ const isComplete = (data: unknown[]) => {
 </script>
 
 <template>
-	<cv-breadcrumb no-trailing-slash>
-		<cv-breadcrumb-item><a href="/admin">Datasets</a></cv-breadcrumb-item>
-		<cv-breadcrumb-item>Bills</cv-breadcrumb-item>
-	</cv-breadcrumb>
-	<h1 class="mb-8 mt-4 font-normal">Bills</h1>
-	<cv-data-table-skeleton
-		v-if="!data"
-		title="Bills"
-		helper-text="กฏหมายและร่างกฏหมาย"
-	/>
-	<div v-else class="relative">
-		<div class="flex flex-col items-start gap-12 md:flex-row">
+	<UiDatasetPage :breadcrumbs="[{ label: 'Bills' }]" title="Bills">
+		<template v-if="data" #sidebar>
 			<BillsFilter
 				v-model:filters="filters"
-				class="w-xs sticky top-16 -mr-4 max-h-[calc(100dvh-5rem)] shrink-0 overflow-y-auto pr-4"
 				:organization-option="[
 					allOption,
 					...organizationsOption.map((o) => ({
@@ -341,90 +330,92 @@ const isComplete = (data: unknown[]) => {
 					})),
 				]"
 			/>
-			<div class="w-full min-w-0 overflow-x-auto">
-				<cv-data-table
-					title="Bills"
-					helper-text="กฏหมายและร่างกฏหมาย"
-					@search="handleSearchChange"
-				>
-					<template #headings>
-						<cv-data-table-heading
-							id="sb-title"
-							heading="Nickname/Title"
-							order="ascending"
-							class="w-2xl"
-						/>
-						<cv-data-table-heading id="sb-status" heading="Status" />
-						<cv-data-table-heading
-							id="sb-creator-type"
-							heading="Creator Type"
-						/>
-						<cv-data-table-heading
-							id="sb-proposal-date"
-							heading="Proposal Date"
-						/>
-						<cv-data-table-heading id="sb-events-completeness">
-							<div class="flex flex-row items-center gap-1">
-								Events
-								<cv-tooltip alignment="end" direction="bottom">
-									<template #content>
-										<div class="-ml-2 flex flex-col py-1">
-											Event ที่มีข้อมูลครบถ้วน / ทั้งหมด
-											<bills-event-completeness-remark class="ml-4" />
-										</div>
-									</template>
-								</cv-tooltip>
-							</div>
-						</cv-data-table-heading>
-					</template>
-					<template #data>
-						<cv-data-table-row
-							v-for="row in data.bills"
-							:id="row.id"
-							:key="row.id"
-							:value="row.id"
-							class="cursor-pointer"
-						>
-							<cv-data-table-cell>
-								<a
-									:href="`./bills/${row.id}`"
-									class="w-full text-inherit hover:underline"
-									>{{ row.nickname != null ? row.nickname : row.title }}</a
-								>
-							</cv-data-table-cell>
-							<cv-data-table-cell class="text-nowrap">
-								{{ billType[row.status] }}
-							</cv-data-table-cell>
-							<cv-data-table-cell class="text-nowrap">
-								{{ creatorType[row.creator_type] }}
-							</cv-data-table-cell>
-							<cv-data-table-cell class="text-nowrap">
-								{{ formatDate(row.proposal_date) }}
-							</cv-data-table-cell>
-							<cv-data-table-cell class="text-nowrap">
-								<p
-									:class="{
-										'text-sm text-green-500': isComplete(row.events),
-										'text-sm text-red-500': !isComplete(row.events),
-									}"
-								>
-									{{ formatCompleteness(row.events) }}
-								</p>
-							</cv-data-table-cell>
-						</cv-data-table-row>
-					</template>
-				</cv-data-table>
-				<ui-pagination
-					:page="paginationData.page"
-					:page-size="paginationData.pageSize"
-					:total-count="data.totalCount ?? 0"
-					:number-of-page="numberOfPage"
-					@on-page-change="handlePageChange"
-					@on-page-size-change="handlePageSizeChange"
-				/>
-			</div>
-		</div>
-	</div>
+		</template>
+		<cv-data-table-skeleton
+			v-if="!data"
+			title="Bills"
+			helper-text="กฏหมายและร่างกฏหมาย"
+		/>
+		<template v-else>
+			<cv-data-table
+				title="Bills"
+				helper-text="กฏหมายและร่างกฏหมาย"
+				@search="handleSearchChange"
+			>
+				<template #headings>
+					<cv-data-table-heading
+						id="sb-title"
+						heading="Nickname/Title"
+						order="ascending"
+						class="w-2xl"
+					/>
+					<cv-data-table-heading id="sb-status" heading="Status" />
+					<cv-data-table-heading id="sb-creator-type" heading="Creator Type" />
+					<cv-data-table-heading
+						id="sb-proposal-date"
+						heading="Proposal Date"
+					/>
+					<cv-data-table-heading id="sb-events-completeness">
+						<div class="flex flex-row items-center gap-1">
+							Events
+							<cv-tooltip alignment="end" direction="bottom">
+								<template #content>
+									<div class="-ml-2 flex flex-col py-1">
+										Event ที่มีข้อมูลครบถ้วน / ทั้งหมด
+										<bills-event-completeness-remark class="ml-4" />
+									</div>
+								</template>
+							</cv-tooltip>
+						</div>
+					</cv-data-table-heading>
+				</template>
+				<template #data>
+					<cv-data-table-row
+						v-for="row in data.bills"
+						:id="row.id"
+						:key="row.id"
+						:value="row.id"
+						class="cursor-pointer"
+					>
+						<cv-data-table-cell>
+							<a
+								:href="`./bills/${row.id}`"
+								class="w-full text-inherit hover:underline"
+								>{{ row.nickname != null ? row.nickname : row.title }}</a
+							>
+						</cv-data-table-cell>
+						<cv-data-table-cell class="text-nowrap">
+							{{ billType[row.status] }}
+						</cv-data-table-cell>
+						<cv-data-table-cell class="text-nowrap">
+							{{ creatorType[row.creator_type] }}
+						</cv-data-table-cell>
+						<cv-data-table-cell class="text-nowrap">
+							{{ formatDate(row.proposal_date) }}
+						</cv-data-table-cell>
+						<cv-data-table-cell class="text-nowrap">
+							<p
+								:class="{
+									'text-sm text-green-500': isComplete(row.events),
+									'text-sm text-red-500': !isComplete(row.events),
+								}"
+							>
+								{{ formatCompleteness(row.events) }}
+							</p>
+						</cv-data-table-cell>
+					</cv-data-table-row>
+				</template>
+			</cv-data-table>
+			<ui-pagination
+				:page="paginationData.page"
+				:page-size="paginationData.pageSize"
+				:total-count="data.totalCount ?? 0"
+				:number-of-page="numberOfPage"
+				@on-page-change="handlePageChange"
+				@on-page-size-change="handlePageSizeChange"
+			/>
+		</template>
+	</UiDatasetPage>
 </template>
 
 <style scoped>

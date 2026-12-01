@@ -171,21 +171,10 @@ const membershipOptions = [
 </script>
 
 <template>
-	<cv-breadcrumb no-trailing-slash>
-		<cv-breadcrumb-item><a href="/admin">Datasets</a></cv-breadcrumb-item>
-		<cv-breadcrumb-item>People</cv-breadcrumb-item>
-	</cv-breadcrumb>
-	<h1 class="mb-8 mt-4 font-normal">People</h1>
-	<cv-data-table-skeleton
-		v-if="!data"
-		title="People"
-		helper-text="ข้อมูลบุคคลทางการเมืองทั้งหมด"
-	/>
-	<div v-else class="relative">
-		<div class="flex flex-col items-start gap-12 md:flex-row">
+	<UiDatasetPage :breadcrumbs="[{ label: 'People' }]" title="People">
+		<template v-if="data" #sidebar>
 			<PeopleFilter
 				v-model:filters="filters"
-				class="w-xs sticky top-16 -mr-4 max-h-[calc(100dvh-5rem)] shrink-0 overflow-y-auto pr-4"
 				:membership-options
 				:status-options="[
 					{ label: 'ทั้งหมด', value: 'ALL' },
@@ -195,18 +184,22 @@ const membershipOptions = [
 					})),
 				]"
 			/>
-			<div class="w-full min-w-0 overflow-x-auto">
-				<PeopleTable
-					:people="data.people"
-					:total-count="data.totalCount"
-					:page="paginationData.page"
-					:page-size="paginationData.pageSize"
-					:number-of-page="numberOfPage"
-					@page-change="handlePageChange"
-					@page-size-change="handlePageSizeChange"
-					@search="handleSearchChange"
-				/>
-			</div>
-		</div>
-	</div>
+		</template>
+		<cv-data-table-skeleton
+			v-if="!data"
+			title="People"
+			helper-text="ข้อมูลบุคคลทางการเมืองทั้งหมด"
+		/>
+		<PeopleTable
+			v-else
+			:people="data.people"
+			:total-count="data.totalCount"
+			:page="paginationData.page"
+			:page-size="paginationData.pageSize"
+			:number-of-page="numberOfPage"
+			@page-change="handlePageChange"
+			@page-size-change="handlePageSizeChange"
+			@search="handleSearchChange"
+		/>
+	</UiDatasetPage>
 </template>

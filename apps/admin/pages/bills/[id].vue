@@ -449,51 +449,50 @@ const { data: organizationList } = await useAsyncData(
 </script>
 
 <template>
-	<cv-breadcrumb no-trailing-slash>
-		<cv-breadcrumb-item><a href="/admin">Datasets</a></cv-breadcrumb-item>
-		<cv-breadcrumb-item><a href="/admin/bills">Bills</a></cv-breadcrumb-item>
-		<cv-breadcrumb-item>
-			<span class="max-w-sm overflow-hidden text-ellipsis whitespace-nowrap">{{
-				billData?.title
-			}}</span>
-		</cv-breadcrumb-item>
-	</cv-breadcrumb>
-
-	<UiEntityHeader
-		entity="bill"
-		:entity-id="route.params.id as string"
-		:title="billData?.title"
-		:is-save-disabled="isSaving"
-		@save="guardSave(handleSave)"
-	/>
-
-	<form
-		@submit="
-			(e: Event) => {
-				e.preventDefault();
-				e.stopPropagation();
-			}
-		"
+	<UiDatasetPage
+		:breadcrumbs="[
+			{ label: 'Bills', href: '/admin/bills' },
+			{ label: billData?.title },
+		]"
 	>
-		<div class="mt-4 flex flex-col items-start gap-8 md:flex-row">
-			<div class="flex-1 bg-white p-4">
-				<BillsDetail
-					:form="form"
-					:bill-data="billData ?? null"
-					:people-list="peopleList ?? null"
-					:organization-list="organizationList ?? null"
-				/>
+		<template #header>
+			<UiEntityHeader
+				entity="bill"
+				:entity-id="route.params.id as string"
+				:title="billData?.title"
+				:is-save-disabled="isSaving"
+				@save="guardSave(handleSave)"
+			/>
+		</template>
+
+		<form
+			@submit="
+				(e: Event) => {
+					e.preventDefault();
+					e.stopPropagation();
+				}
+			"
+		>
+			<div class="flex flex-col items-start gap-6 md:flex-row">
+				<div class="flex-1 bg-white p-4">
+					<BillsDetail
+						:form="form"
+						:bill-data="billData ?? null"
+						:people-list="peopleList ?? null"
+						:organization-list="organizationList ?? null"
+					/>
+				</div>
+				<div class="flex-1 bg-white">
+					<BillsEvents
+						v-model="events"
+						:current-bill-id="route.params.id as string"
+						:loading="billPending"
+						:original-events="billData?.events"
+					/>
+				</div>
 			</div>
-			<div class="flex-1 bg-white">
-				<BillsEvents
-					v-model="events"
-					:current-bill-id="route.params.id as string"
-					:loading="billPending"
-					:original-events="billData?.events"
-				/>
-			</div>
-		</div>
-	</form>
+		</form>
+	</UiDatasetPage>
 
 	<FeedbackToast
 		:notification="successToast.notification"

@@ -31,7 +31,7 @@ const emit = defineEmits<{
 <template>
 	<div>
 		<cv-data-table
-			title="Persons"
+			title="People"
 			helper-text="ข้อมูลบุคคลทางการเมืองทั้งหมด"
 			@search="emit('search', $event)"
 		>

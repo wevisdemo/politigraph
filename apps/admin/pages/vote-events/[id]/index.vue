@@ -281,296 +281,294 @@ async function togglePublishStatus() {
 </script>
 
 <template>
-	<cv-breadcrumb no-trailing-slash>
-		<cv-breadcrumb-item><a href="/admin">Datasets</a></cv-breadcrumb-item>
-		<cv-breadcrumb-item>
-			<a href="/admin/vote-events">Vote Events</a>
-		</cv-breadcrumb-item>
-		<cv-breadcrumb-item>
-			<span class="max-w-sm overflow-hidden text-ellipsis whitespace-nowrap">{{
-				voteEventData?.title
-			}}</span>
-		</cv-breadcrumb-item>
-	</cv-breadcrumb>
-
-	<voteEventFormInput.Subscribe>
-		<template #default="{ canSubmit }">
-			<UiEntityHeader
-				entity="voteEvent"
-				:entity-id="route.params.id as string"
-				:title="voteEventData?.title"
-				:publish-status="voteEventData?.publish_status"
-				:original-document-url="
-					voteEventData?.links.find(
-						(link) => link.note === 'ใบประมวลผลการลงมติ',
-					)?.url
-				"
-				:is-publishing-disabled="!!voteValidationResult?.errors.length"
-				:is-save-disabled="!canSubmit || isSaving"
-				hide-unpublished-notice
-				@toggle-publish-status="togglePublishStatus"
-				@save="guardSave(voteEventFormInput.handleSubmit)"
-			>
-				<VoteEventHowToLink />
-			</UiEntityHeader>
-		</template>
-	</voteEventFormInput.Subscribe>
-
-	<cv-inline-notification
-		v-if="
-			voteValidationResult &&
-			(voteValidationResult.errors.length ||
-				voteValidationResult.warnings.length)
-		"
-		class="mb-2 mt-0 pr-2"
-		low-contrast
-		hide-close-button
-		:kind="voteValidationResult.errors.length ? 'error' : 'warning'"
-		title="Vote data needs review"
-		:sub-title="
-			voteValidationResult.errors.length
-				? 'มตินี้จะยังไม่สามารถกดปุ่ม Publish ได้จนกว่าจะแก้ไข ERROR ทั้งหมด'
-				: undefined
-		"
-		action-label="Review"
-		@action="$router.push(`./${voteEventData?.id}/votes`)"
-	/>
-	<cv-inline-notification
-		v-for="{ type } in voteEventNotices"
-		:key="type"
-		class="mb-2 mt-0 pr-2"
-		low-contrast
-		hide-close-button
-		kind="warning"
-		:title="voteIssueCopy[type].title"
-		:sub-title="voteIssueCopy[type].description"
-	/>
-
-	<form
-		@submit="
-			(e: SubmitEvent) => {
-				e.preventDefault();
-				e.stopPropagation();
-			}
-		"
+	<UiDatasetPage
+		:breadcrumbs="[
+			{ label: 'Vote Events', href: '/admin/vote-events' },
+			{ label: voteEventData?.title },
+		]"
 	>
-		<div class="mt-4 flex flex-col items-start gap-6 md:flex-row">
-			<div class="basis-2/4 bg-white p-4">
-				<div class="flex flex-col gap-6">
-					<div class="flex flex-col gap-1">
-						<h4>Vote Events Details</h4>
-						<UiEntityId :id="voteEventData?.id" />
-					</div>
-					<template v-if="!voteEventData">
-						<cv-number-input-skeleton v-for="i in 9" :key="i" />
-					</template>
-					<template v-else>
-						<voteEventFormInput.Field name="title">
-							<template #default="{ field }">
-								<cv-text-input
-									label="Title"
-									:name="field.name"
-									invalid-message=""
-									:model-value="field.state.value"
-									@update:model-value="field.handleChange"
-								/>
-							</template>
-						</voteEventFormInput.Field>
-						<voteEventFormInput.Field name="nickname">
-							<template #default="{ field }">
-								<cv-text-input
-									label="Nickname"
-									:name="field.name"
-									:model-value="field.state.value"
-									@update:model-value="field.handleChange"
-								/>
-							</template>
-						</voteEventFormInput.Field>
-						<voteEventFormInput.Field name="classification">
-							<template #default="{ field }">
-								<cv-select
-									label="Classification"
-									:model-value="field.state.value"
-									@update:model-value="field.handleChange"
-								>
-									<cv-select-option :value="null" />
-									<cv-select-option
-										v-for="type in voteEventTypes"
-										:key="type.value"
-										:value="type.value"
-									>
-										{{ type.label }}
-									</cv-select-option>
-								</cv-select>
-							</template>
-						</voteEventFormInput.Field>
-						<div class="flex flex-row gap-5">
-							<voteEventFormInput.Field name="start_date">
+		<template #header>
+			<voteEventFormInput.Subscribe>
+				<template #default="{ canSubmit }">
+					<UiEntityHeader
+						entity="voteEvent"
+						:entity-id="route.params.id as string"
+						:title="voteEventData?.title"
+						:publish-status="voteEventData?.publish_status"
+						:original-document-url="
+							voteEventData?.links.find(
+								(link) => link.note === 'ใบประมวลผลการลงมติ',
+							)?.url
+						"
+						:is-publishing-disabled="!!voteValidationResult?.errors.length"
+						:is-save-disabled="!canSubmit || isSaving"
+						hide-unpublished-notice
+						@toggle-publish-status="togglePublishStatus"
+						@save="guardSave(voteEventFormInput.handleSubmit)"
+					>
+						<VoteEventHowToLink />
+					</UiEntityHeader>
+				</template>
+			</voteEventFormInput.Subscribe>
+		</template>
+
+		<cv-inline-notification
+			v-if="
+				voteValidationResult &&
+				(voteValidationResult.errors.length ||
+					voteValidationResult.warnings.length)
+			"
+			class="mb-2 mt-0 pr-2"
+			low-contrast
+			hide-close-button
+			:kind="voteValidationResult.errors.length ? 'error' : 'warning'"
+			title="Vote data needs review"
+			:sub-title="
+				voteValidationResult.errors.length
+					? 'มตินี้จะยังไม่สามารถกดปุ่ม Publish ได้จนกว่าจะแก้ไข ERROR ทั้งหมด'
+					: undefined
+			"
+			action-label="Review"
+			@action="$router.push(`./${voteEventData?.id}/votes`)"
+		/>
+		<cv-inline-notification
+			v-for="{ type } in voteEventNotices"
+			:key="type"
+			class="mb-2 mt-0 pr-2"
+			low-contrast
+			hide-close-button
+			kind="warning"
+			:title="voteIssueCopy[type].title"
+			:sub-title="voteIssueCopy[type].description"
+		/>
+
+		<form
+			@submit="
+				(e: SubmitEvent) => {
+					e.preventDefault();
+					e.stopPropagation();
+				}
+			"
+		>
+			<div class="mt-4 flex flex-col items-start gap-6 md:flex-row">
+				<div class="basis-2/4 bg-white p-4">
+					<div class="flex flex-col gap-6">
+						<div class="flex flex-col gap-1">
+							<h4>Vote Events Details</h4>
+							<UiEntityId :id="voteEventData?.id" />
+						</div>
+						<template v-if="!voteEventData">
+							<cv-number-input-skeleton v-for="i in 9" :key="i" />
+						</template>
+						<template v-else>
+							<voteEventFormInput.Field name="title">
 								<template #default="{ field }">
-									<FormDatePicker
-										label="Start Date"
-										:model-value="field.state.value"
-										@update:model-value="handleStartDateChange"
-									/>
-								</template>
-							</voteEventFormInput.Field>
-							<voteEventFormInput.Field name="end_date">
-								<template #default="{ field }">
-									<FormDatePicker
-										label="End Date"
+									<cv-text-input
+										label="Title"
+										:name="field.name"
+										invalid-message=""
 										:model-value="field.state.value"
 										@update:model-value="field.handleChange"
 									/>
 								</template>
 							</voteEventFormInput.Field>
-						</div>
-						<voteEventFormInput.Field
-							v-if="OrganizationList"
-							name="organizations"
-						>
-							<template #default="{ field }">
-								<cv-multi-select
-									title="Involving Assemblies"
-									:label="
-										field.state.value
-											?.map(
-												(id) =>
-													OrganizationList?.find((org) => org.id === id)?.name,
-											)
-											.join(', ')
-									"
-									:options="
-										OrganizationList.map((d) => ({
-											label: d.name,
-											value: d.id,
-										}))
-									"
-									:model-value="field.state.value"
-									@update:model-value="field.handleChange"
-								/>
-							</template>
-						</voteEventFormInput.Field>
-						<voteEventFormInput.Field name="description">
-							<template #default="{ field }">
-								<cv-text-area
-									label="Description"
-									class="min-h-48"
-									placeholder=""
-									:model-value="field.state.value"
-									@update:model-value="field.handleChange"
-								/>
-							</template>
-						</voteEventFormInput.Field>
-						<div>
-							<p class="font-bold">Related Links</p>
+							<voteEventFormInput.Field name="nickname">
+								<template #default="{ field }">
+									<cv-text-input
+										label="Nickname"
+										:name="field.name"
+										:model-value="field.state.value"
+										@update:model-value="field.handleChange"
+									/>
+								</template>
+							</voteEventFormInput.Field>
+							<voteEventFormInput.Field name="classification">
+								<template #default="{ field }">
+									<cv-select
+										label="Classification"
+										:model-value="field.state.value"
+										@update:model-value="field.handleChange"
+									>
+										<cv-select-option :value="null" />
+										<cv-select-option
+											v-for="type in voteEventTypes"
+											:key="type.value"
+											:value="type.value"
+										>
+											{{ type.label }}
+										</cv-select-option>
+									</cv-select>
+								</template>
+							</voteEventFormInput.Field>
+							<div class="flex flex-row gap-5">
+								<voteEventFormInput.Field name="start_date">
+									<template #default="{ field }">
+										<FormDatePicker
+											label="Start Date"
+											:model-value="field.state.value"
+											@update:model-value="handleStartDateChange"
+										/>
+									</template>
+								</voteEventFormInput.Field>
+								<voteEventFormInput.Field name="end_date">
+									<template #default="{ field }">
+										<FormDatePicker
+											label="End Date"
+											:model-value="field.state.value"
+											@update:model-value="field.handleChange"
+										/>
+									</template>
+								</voteEventFormInput.Field>
+							</div>
+							<voteEventFormInput.Field
+								v-if="OrganizationList"
+								name="organizations"
+							>
+								<template #default="{ field }">
+									<cv-multi-select
+										title="Involving Assemblies"
+										:label="
+											field.state.value
+												?.map(
+													(id) =>
+														OrganizationList?.find((org) => org.id === id)
+															?.name,
+												)
+												.join(', ')
+										"
+										:options="
+											OrganizationList.map((d) => ({
+												label: d.name,
+												value: d.id,
+											}))
+										"
+										:model-value="field.state.value"
+										@update:model-value="field.handleChange"
+									/>
+								</template>
+							</voteEventFormInput.Field>
+							<voteEventFormInput.Field name="description">
+								<template #default="{ field }">
+									<cv-text-area
+										label="Description"
+										class="min-h-48"
+										placeholder=""
+										:model-value="field.state.value"
+										@update:model-value="field.handleChange"
+									/>
+								</template>
+							</voteEventFormInput.Field>
+							<div>
+								<p class="font-bold">Related Links</p>
 
-							<div class="opacity-50">
-								สำหรับช่อง Notes ให้ใส่ชนิดเอกสาร เช่น "ใบประมวลผลการลงมติ" หรือ
-								"ระบบฐานข้อมูลรายงานและบันทึกการประชุม"
+								<div class="opacity-50">
+									สำหรับช่อง Notes ให้ใส่ชนิดเอกสาร เช่น "ใบประมวลผลการลงมติ"
+									หรือ "ระบบฐานข้อมูลรายงานและบันทึกการประชุม"
+								</div>
+							</div>
+							<voteEventFormInput.Field name="links">
+								<template #default="{ field }">
+									<FormLinks
+										v-model:links="field.state.value"
+										@update:links="field.handleChange"
+									/>
+								</template>
+							</voteEventFormInput.Field>
+						</template>
+					</div>
+				</div>
+
+				<div class="flex basis-2/4 flex-col gap-6">
+					<div class="flex flex-col gap-8 bg-white p-4">
+						<div class="flex flex-col gap-1">
+							<h4>Vote Summary (Original)</h4>
+							<p class="text-xs opacity-70">
+								ข้อมูลสรุปผลคะแนนที่ OCR จากหัวเอกสารบันทึกผลการลงมติ
+								โดยระบบจะใช้ผลคะแนนนี้ในการตรวจสอบข้อมูลการลงมติ (Votes)
+								ว่าถูกต้องตรงกันหรือไม่
+							</p>
+						</div>
+
+						<div v-if="!voteEventData" class="grid grid-cols-2 gap-2">
+							<cv-button-skeleton v-for="i in 4" :key="i" size="field" />
+						</div>
+
+						<div v-else class="grid grid-cols-2 gap-x-12 gap-y-4">
+							<div class="flex flex-row items-center gap-4">
+								<div class="basis-1/2">เห็นด้วย</div>
+								<voteEventFormInput.Field name="agree_count">
+									<template #default="{ field }">
+										<cv-number-input
+											placeholder=""
+											:model-value="field.state.value"
+											type="number"
+											@update:model-value="field.handleChange"
+										/>
+									</template>
+								</voteEventFormInput.Field>
+							</div>
+
+							<div class="flex flex-row items-center gap-4">
+								<div class="basis-1/2">ไม่เห็นด้วย</div>
+								<voteEventFormInput.Field name="disagree_count">
+									<template #default="{ field }">
+										<cv-number-input
+											placeholder=""
+											:model-value="field.state.value"
+											type="number"
+											@update:model-value="field.handleChange"
+										/>
+									</template>
+								</voteEventFormInput.Field>
+							</div>
+
+							<div class="flex flex-row items-center gap-4">
+								<div class="basis-1/2">งดออกเสียง</div>
+								<voteEventFormInput.Field name="abstain_count">
+									<template #default="{ field }">
+										<cv-number-input
+											placeholder=""
+											type="number"
+											:model-value="field.state.value"
+											@update:model-value="field.handleChange"
+										/>
+									</template>
+								</voteEventFormInput.Field>
+							</div>
+
+							<div class="flex flex-row items-center gap-4">
+								<div class="basis-1/2">ไม่ลงคะแนนเสียง</div>
+								<voteEventFormInput.Field name="novote_count">
+									<template #default="{ field }">
+										<cv-number-input
+											placeholder=""
+											:model-value="field.state.value"
+											type="number"
+											@update:model-value="field.handleChange"
+										/>
+									</template>
+								</voteEventFormInput.Field>
 							</div>
 						</div>
-						<voteEventFormInput.Field name="links">
+
+						<voteEventFormInput.Field v-if="voteEventData" name="result">
 							<template #default="{ field }">
-								<FormLinks
-									v-model:links="field.state.value"
-									@update:links="field.handleChange"
+								<VoteEventResultSelect
+									class="max-w-xs"
+									:model-value="field.state.value"
+									@update:model-value="field.handleChange"
 								/>
 							</template>
 						</voteEventFormInput.Field>
-					</template>
+					</div>
+					<VoteEventCollection
+						:vote-event-id="voteEventData?.id"
+						:votes="voteEventData?.votes"
+					/>
 				</div>
 			</div>
-
-			<div class="flex basis-2/4 flex-col gap-6">
-				<div class="flex flex-col gap-8 bg-white p-4">
-					<div class="flex flex-col gap-1">
-						<h4>Vote Summary (Original)</h4>
-						<p class="text-xs opacity-70">
-							ข้อมูลสรุปผลคะแนนที่ OCR จากหัวเอกสารบันทึกผลการลงมติ
-							โดยระบบจะใช้ผลคะแนนนี้ในการตรวจสอบข้อมูลการลงมติ (Votes)
-							ว่าถูกต้องตรงกันหรือไม่
-						</p>
-					</div>
-
-					<div v-if="!voteEventData" class="grid grid-cols-2 gap-2">
-						<cv-button-skeleton v-for="i in 4" :key="i" size="field" />
-					</div>
-
-					<div v-else class="grid grid-cols-2 gap-x-12 gap-y-4">
-						<div class="flex flex-row items-center gap-4">
-							<div class="basis-1/2">เห็นด้วย</div>
-							<voteEventFormInput.Field name="agree_count">
-								<template #default="{ field }">
-									<cv-number-input
-										placeholder=""
-										:model-value="field.state.value"
-										type="number"
-										@update:model-value="field.handleChange"
-									/>
-								</template>
-							</voteEventFormInput.Field>
-						</div>
-
-						<div class="flex flex-row items-center gap-4">
-							<div class="basis-1/2">ไม่เห็นด้วย</div>
-							<voteEventFormInput.Field name="disagree_count">
-								<template #default="{ field }">
-									<cv-number-input
-										placeholder=""
-										:model-value="field.state.value"
-										type="number"
-										@update:model-value="field.handleChange"
-									/>
-								</template>
-							</voteEventFormInput.Field>
-						</div>
-
-						<div class="flex flex-row items-center gap-4">
-							<div class="basis-1/2">งดออกเสียง</div>
-							<voteEventFormInput.Field name="abstain_count">
-								<template #default="{ field }">
-									<cv-number-input
-										placeholder=""
-										type="number"
-										:model-value="field.state.value"
-										@update:model-value="field.handleChange"
-									/>
-								</template>
-							</voteEventFormInput.Field>
-						</div>
-
-						<div class="flex flex-row items-center gap-4">
-							<div class="basis-1/2">ไม่ลงคะแนนเสียง</div>
-							<voteEventFormInput.Field name="novote_count">
-								<template #default="{ field }">
-									<cv-number-input
-										placeholder=""
-										:model-value="field.state.value"
-										type="number"
-										@update:model-value="field.handleChange"
-									/>
-								</template>
-							</voteEventFormInput.Field>
-						</div>
-					</div>
-
-					<voteEventFormInput.Field v-if="voteEventData" name="result">
-						<template #default="{ field }">
-							<VoteEventResultSelect
-								class="max-w-xs"
-								:model-value="field.state.value"
-								@update:model-value="field.handleChange"
-							/>
-						</template>
-					</voteEventFormInput.Field>
-				</div>
-				<VoteEventCollection
-					:vote-event-id="voteEventData?.id"
-					:votes="voteEventData?.votes"
-				/>
-			</div>
-		</div>
-	</form>
+		</form>
+	</UiDatasetPage>
 
 	<FeedbackToast
 		:notification="successToast.notification"

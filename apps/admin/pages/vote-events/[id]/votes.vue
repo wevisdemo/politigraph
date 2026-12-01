@@ -678,23 +678,14 @@ function onIssueAction({ type, ids }: { type: VoteIssueType; ids: string[] }) {
 </script>
 
 <template>
-	<div class="relative flex flex-col gap-6">
-		<div class="flex flex-col">
-			<cv-breadcrumb no-trailing-slash>
-				<cv-breadcrumb-item><a href="/admin">Datasets</a></cv-breadcrumb-item>
-				<cv-breadcrumb-item>
-					<a href="/admin/vote-events">Vote Events</a>
-				</cv-breadcrumb-item>
-				<cv-breadcrumb-item>
-					<a
-						:href="`/admin/vote-events/${voteEvent?.id}`"
-						class="max-w-sm overflow-hidden text-ellipsis whitespace-nowrap"
-						>{{ voteEvent?.title }}</a
-					>
-				</cv-breadcrumb-item>
-				<cv-breadcrumb-item>Votes</cv-breadcrumb-item>
-			</cv-breadcrumb>
-
+	<UiDatasetPage
+		:breadcrumbs="[
+			{ label: 'Vote Events', href: '/admin/vote-events' },
+			{ label: voteEvent?.title, href: `/admin/vote-events/${voteEvent?.id}` },
+			{ label: 'Votes' },
+		]"
+	>
+		<template #header>
 			<UiEntityHeader
 				:title="voteEvent ? `Votes - ${voteEvent.title}` : undefined"
 				:publish-status="voteEvent?.publish_status"
@@ -707,44 +698,46 @@ function onIssueAction({ type, ids }: { type: VoteIssueType; ids: string[] }) {
 			>
 				<VoteEventHowToLink />
 			</UiEntityHeader>
-		</div>
+		</template>
 
-		<VotesErrorNotifications
-			v-if="voteEvent && voteValidationResult"
-			:vote-event-id="voteEvent.id"
-			:vote-event-title="voteEvent.title"
-			:errors="voteValidationResult.errors"
-			:warnings="voteValidationResult.warnings"
-			:notices="getVoteEventNotices(voteEvent)"
-			:get-action-label="getIssueActionLabel"
-			@action="onIssueAction"
-		/>
+		<div class="relative mt-4 flex flex-col gap-4">
+			<VotesErrorNotifications
+				v-if="voteEvent && voteValidationResult"
+				:vote-event-id="voteEvent.id"
+				:vote-event-title="voteEvent.title"
+				:errors="voteValidationResult.errors"
+				:warnings="voteValidationResult.warnings"
+				:notices="getVoteEventNotices(voteEvent)"
+				:get-action-label="getIssueActionLabel"
+				@action="onIssueAction"
+			/>
 
-		<div class="relative flex flex-col-reverse items-start gap-6 md:flex-row">
-			<VotesTable
-				v-model:active-editing-cell="activeEditingCell"
-				v-model:to-delete-ids="toDeleteIds"
-				class="flex-1"
-				:vote-event="voteEvent ?? null"
-				:original-votes-map
-				:people-options="peopleOptions ?? null"
-				:affiliation-options="affiliationOptions ?? null"
-				:errors="voteValidationResult?.errors ?? []"
-				:edited-cells
-				:edited-rows
-				:selected-voter-ids
-				:selected-affiliation-ids
-				@edited="(arg) => markVoteAsEdited(...arg)"
-				@voter-selected="(arg) => selectVoter(...arg)"
-				@affiliation-selected="(arg) => selectAffiliation(...arg)"
-				@deleted="showRowDeleteNotification"
-			/>
-			<VotesSummary
-				class="sticky top-16 max-w-xs"
-				:vote-event="voteEvent ?? null"
-			/>
+			<div class="relative flex flex-col-reverse items-start gap-6 md:flex-row">
+				<VotesTable
+					v-model:active-editing-cell="activeEditingCell"
+					v-model:to-delete-ids="toDeleteIds"
+					class="flex-1"
+					:vote-event="voteEvent ?? null"
+					:original-votes-map
+					:people-options="peopleOptions ?? null"
+					:affiliation-options="affiliationOptions ?? null"
+					:errors="voteValidationResult?.errors ?? []"
+					:edited-cells
+					:edited-rows
+					:selected-voter-ids
+					:selected-affiliation-ids
+					@edited="(arg) => markVoteAsEdited(...arg)"
+					@voter-selected="(arg) => selectVoter(...arg)"
+					@affiliation-selected="(arg) => selectAffiliation(...arg)"
+					@deleted="showRowDeleteNotification"
+				/>
+				<VotesSummary
+					class="sticky top-16 max-w-xs"
+					:vote-event="voteEvent ?? null"
+				/>
+			</div>
 		</div>
-	</div>
+	</UiDatasetPage>
 
 	<FeedbackToast
 		:notification="successToast.notification"

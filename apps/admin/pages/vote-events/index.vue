@@ -284,22 +284,14 @@ const assemblyOptions = computed<FilterOption[]>(() => {
 </script>
 
 <template>
-	<cv-breadcrumb no-trailing-slash>
-		<cv-breadcrumb-item><a href="/admin">Datasets</a></cv-breadcrumb-item>
-		<cv-breadcrumb-item>Vote Events</cv-breadcrumb-item>
-	</cv-breadcrumb>
-	<h1 class="mb-4 mt-4 font-normal">Vote Events</h1>
-	<VoteEventHowToLink class="mb-8" />
-	<cv-data-table-skeleton
-		v-if="!data"
-		title="Vote Events"
-		helper-text="การลงมติทั้งหมด"
-	/>
-	<div v-else class="relative">
-		<div class="flex flex-col items-start gap-12 md:flex-row">
+	<UiDatasetPage :breadcrumbs="[{ label: 'Vote Events' }]">
+		<template #header>
+			<h1 class="mb-4 mt-4 font-normal">Vote Events</h1>
+			<VoteEventHowToLink class="mb-8" />
+		</template>
+		<template v-if="data" #sidebar>
 			<VoteEventFilter
 				v-model:filters="filters"
-				class="w-xs sticky top-16 -mr-4 max-h-[calc(100dvh-5rem)] shrink-0 overflow-y-auto pr-4"
 				:assemblies-option="assemblyOptions"
 				:status-options="statusOptions"
 				:classification-option="[
@@ -309,131 +301,134 @@ const assemblyOptions = computed<FilterOption[]>(() => {
 					})),
 				]"
 			/>
-			<div class="w-full min-w-0 overflow-x-auto">
-				<cv-data-table
-					title="Vote Events"
-					helper-text="การลงมติทั้งหมด"
-					@search="handleSearchChange"
-					@sort="handleSort"
-				>
-					<template #headings>
-						<cv-data-table-heading
-							id="sb-title"
-							heading="Title"
-							order="ascending"
-							class="w-2xl"
-						/>
-						<cv-data-table-heading
-							id="sb-votingdate"
-							name="start_date"
-							heading="Voting Date"
-							class="min-w-36"
-							:order="columnOrders.start_date ?? 'none'"
-							sortable
-						/>
-						<cv-data-table-heading
-							id="sb-createdat"
-							name="created_at"
-							heading="Created At"
-							class="min-w-36"
-							:order="columnOrders.created_at ?? 'none'"
-							sortable
-						/>
-						<cv-data-table-heading
-							id="sb-updatedat"
-							name="updated_at"
-							heading="Last Updated"
-							class="min-w-36"
-							:order="columnOrders.updated_at ?? 'none'"
-							sortable
-						/>
-						<cv-data-table-heading id="sb-assembly" heading="Assemblies" />
-						<cv-data-table-heading id="sb-result" heading="Result" />
-						<cv-data-table-heading id="sb-link" heading="Links" />
-						<cv-data-table-heading id="sb-status" heading="Status" />
-					</template>
-					<template #data>
-						<cv-data-table-row
-							v-for="row in data.voteEvents"
-							:id="row.id"
-							:key="row.id"
-							:value="row.id"
-							class="cursor-pointer"
-						>
-							<cv-data-table-cell>
-								<a
-									:href="`./vote-events/${row.id}`"
-									class="w-full text-inherit hover:underline"
-									>{{ row.title }}</a
-								>
-							</cv-data-table-cell>
-							<cv-data-table-cell class="text-nowrap">
-								{{ formatDate(row.start_date) }}
-							</cv-data-table-cell>
-							<cv-data-table-cell class="text-nowrap">
-								{{ formatDate(row.created_at) }}
-							</cv-data-table-cell>
-							<cv-data-table-cell class="text-nowrap">
-								{{
-									formatDate(
-										getLatestDate(
-											row.updated_at,
-											row.votesConnection.aggregate.node?.updated_at.max,
-										),
-									) ?? '-'
-								}}
-							</cv-data-table-cell>
-							<cv-data-table-cell>
-								<div class="flex flex-col justify-evenly">
-									<span
-										v-for="org in row.organizations"
-										:key="org.abbreviation ?? ''"
-										>{{ org.abbreviation }} ชุดที่ {{ org.term }}</span
-									>
-								</div>
-							</cv-data-table-cell>
-							<cv-data-table-cell
-								class="max-w-26 overflow-hidden text-ellipsis whitespace-nowrap"
+		</template>
+		<cv-data-table-skeleton
+			v-if="!data"
+			title="Vote Events"
+			helper-text="การลงมติทั้งหมด"
+		/>
+		<template v-else>
+			<cv-data-table
+				title="Vote Events"
+				helper-text="การลงมติทั้งหมด"
+				@search="handleSearchChange"
+				@sort="handleSort"
+			>
+				<template #headings>
+					<cv-data-table-heading
+						id="sb-title"
+						heading="Title"
+						order="ascending"
+						class="w-2xl"
+					/>
+					<cv-data-table-heading
+						id="sb-votingdate"
+						name="start_date"
+						heading="Voting Date"
+						class="min-w-36"
+						:order="columnOrders.start_date ?? 'none'"
+						sortable
+					/>
+					<cv-data-table-heading
+						id="sb-createdat"
+						name="created_at"
+						heading="Created At"
+						class="min-w-36"
+						:order="columnOrders.created_at ?? 'none'"
+						sortable
+					/>
+					<cv-data-table-heading
+						id="sb-updatedat"
+						name="updated_at"
+						heading="Last Updated"
+						class="min-w-36"
+						:order="columnOrders.updated_at ?? 'none'"
+						sortable
+					/>
+					<cv-data-table-heading id="sb-assembly" heading="Assemblies" />
+					<cv-data-table-heading id="sb-result" heading="Result" />
+					<cv-data-table-heading id="sb-link" heading="Links" />
+					<cv-data-table-heading id="sb-status" heading="Status" />
+				</template>
+				<template #data>
+					<cv-data-table-row
+						v-for="row in data.voteEvents"
+						:id="row.id"
+						:key="row.id"
+						:value="row.id"
+						class="cursor-pointer"
+					>
+						<cv-data-table-cell>
+							<a
+								:href="`./vote-events/${row.id}`"
+								class="w-full text-inherit hover:underline"
+								>{{ row.title }}</a
 							>
-								{{ row.result }}
-							</cv-data-table-cell>
-							<cv-data-table-cell>
-								<div class="flex flex-row gap-1">
-									<a
-										v-for="({ url, note }, i) in row.links"
-										:key="i"
-										:href="url"
-										target="_blank"
-										@click.stop
-									>
-										<cv-icon-button
-											kind="ghost"
-											:icon="
-												url.includes('.pdf')
-													? DocumentPdf16
-													: NotebookReference16
-											"
-											size="sm"
-											:label="note"
-										/>
-									</a>
-								</div>
-							</cv-data-table-cell>
-							<cv-data-table-cell>
-								<PublishStatusLabel :status="row.publish_status" />
-							</cv-data-table-cell>
-						</cv-data-table-row>
-					</template>
-				</cv-data-table>
-				<ui-pagination
-					:page="paginationData.page"
-					:page-size="paginationData.pageSize"
-					:total-count="data.totalCount ?? 0"
-					:number-of-page="numberOfPage"
-					@on-page-change="handlePageChange"
-					@on-page-size-change="handlePageSizeChange"
-				/>
-			</div>
-		</div>
-	</div>
+						</cv-data-table-cell>
+						<cv-data-table-cell class="text-nowrap">
+							{{ formatDate(row.start_date) }}
+						</cv-data-table-cell>
+						<cv-data-table-cell class="text-nowrap">
+							{{ formatDate(row.created_at) }}
+						</cv-data-table-cell>
+						<cv-data-table-cell class="text-nowrap">
+							{{
+								formatDate(
+									getLatestDate(
+										row.updated_at,
+										row.votesConnection.aggregate.node?.updated_at.max,
+									),
+								) ?? '-'
+							}}
+						</cv-data-table-cell>
+						<cv-data-table-cell>
+							<div class="flex flex-col justify-evenly">
+								<span
+									v-for="org in row.organizations"
+									:key="org.abbreviation ?? ''"
+									>{{ org.abbreviation }} ชุดที่ {{ org.term }}</span
+								>
+							</div>
+						</cv-data-table-cell>
+						<cv-data-table-cell
+							class="max-w-26 overflow-hidden text-ellipsis whitespace-nowrap"
+						>
+							{{ row.result }}
+						</cv-data-table-cell>
+						<cv-data-table-cell>
+							<div class="flex flex-row gap-1">
+								<a
+									v-for="({ url, note }, i) in row.links"
+									:key="i"
+									:href="url"
+									target="_blank"
+									@click.stop
+								>
+									<cv-icon-button
+										kind="ghost"
+										:icon="
+											url.includes('.pdf') ? DocumentPdf16 : NotebookReference16
+										"
+										size="sm"
+										:label="note"
+									/>
+								</a>
+							</div>
+						</cv-data-table-cell>
+						<cv-data-table-cell>
+							<PublishStatusLabel :status="row.publish_status" />
+						</cv-data-table-cell>
+					</cv-data-table-row>
+				</template>
+			</cv-data-table>
+			<ui-pagination
+				:page="paginationData.page"
+				:page-size="paginationData.pageSize"
+				:total-count="data.totalCount ?? 0"
+				:number-of-page="numberOfPage"
+				@on-page-change="handlePageChange"
+				@on-page-size-change="handlePageSizeChange"
+			/>
+		</template>
+	</UiDatasetPage>
 </template>

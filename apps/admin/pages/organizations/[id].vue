@@ -506,75 +506,76 @@ const saveChanges = async () => {
 </script>
 
 <template>
-	<cv-breadcrumb no-trailing-slash>
-		<cv-breadcrumb-item><a href="/admin">Datasets</a></cv-breadcrumb-item>
-		<cv-breadcrumb-item>
-			<a href="/admin/organizations">Organizations</a>
-		</cv-breadcrumb-item>
-		<cv-breadcrumb-item>{{ organizationData?.name }}</cv-breadcrumb-item>
-	</cv-breadcrumb>
-
 	<FeedbackToast :notification="toast.notification" @close="toast.hide" />
 
-	<UiEntityHeader
-		entity="organization"
-		:entity-id="route.params.id as string"
-		:title="organizationData?.name"
-		:is-save-disabled="isSaving"
-		@save="guardSave(saveChanges)"
-	/>
-
-	<form
-		@submit="
-			(e: SubmitEvent) => {
-				e.preventDefault();
-				e.stopPropagation();
-			}
-		"
+	<UiDatasetPage
+		:breadcrumbs="[
+			{ label: 'Organizations', href: '/admin/organizations' },
+			{ label: organizationData?.name },
+		]"
 	>
-		<div class="mt-4 flex flex-col items-start gap-8 md:flex-row">
-			<div class="basis-2/4 bg-white p-4">
-				<OrganizationDetail
-					v-model="organizationData"
-					v-model:selected-parent-ids="selectedParentIds"
-					v-model:selected-child-ids="selectedChildIds"
-					:organization-options="organizationOptions ?? null"
-					:preview-image="previewImage"
-					@crop="setImageBlob"
-					@delete="
-						() => {
-							if (!organizationData) return;
-							organizationData.image = null;
-							clearImage();
-						}
-					"
-				/>
-			</div>
+		<template #header>
+			<UiEntityHeader
+				entity="organization"
+				:entity-id="route.params.id as string"
+				:title="organizationData?.name"
+				:is-save-disabled="isSaving"
+				@save="guardSave(saveChanges)"
+			/>
+		</template>
 
-			<div class="flex basis-2/4 flex-col gap-6">
-				<OrganizationPosts
-					v-model:posts="organizationPosts"
-					v-model:people-options="peopleOptions"
-					v-model:organization-options="organizationOptions"
-					:default-start-date="organizationData?.founding_date ?? null"
-					:default-end-date="organizationData?.dissolution_date ?? null"
-					:organization="
-						organizationData
-							? {
-									id: organizationData.id,
-									name: organizationData.name,
-									classification: organizationData.classification,
-								}
-							: null
-					"
-					@member-type-change="onMemberTypeChange"
-				/>
-				<MembershipTable
-					v-model:memberships="editableMemberships"
-					:organizations-options="membershipOrganizationsOptions"
-					member-type="Organization"
-				/>
+		<form
+			@submit="
+				(e: SubmitEvent) => {
+					e.preventDefault();
+					e.stopPropagation();
+				}
+			"
+		>
+			<div class="flex flex-col items-start gap-6 md:flex-row">
+				<div class="basis-2/4 bg-white p-4">
+					<OrganizationDetail
+						v-model="organizationData"
+						v-model:selected-parent-ids="selectedParentIds"
+						v-model:selected-child-ids="selectedChildIds"
+						:organization-options="organizationOptions ?? null"
+						:preview-image="previewImage"
+						@crop="setImageBlob"
+						@delete="
+							() => {
+								if (!organizationData) return;
+								organizationData.image = null;
+								clearImage();
+							}
+						"
+					/>
+				</div>
+
+				<div class="flex basis-2/4 flex-col gap-6">
+					<OrganizationPosts
+						v-model:posts="organizationPosts"
+						v-model:people-options="peopleOptions"
+						v-model:organization-options="organizationOptions"
+						:default-start-date="organizationData?.founding_date ?? null"
+						:default-end-date="organizationData?.dissolution_date ?? null"
+						:organization="
+							organizationData
+								? {
+										id: organizationData.id,
+										name: organizationData.name,
+										classification: organizationData.classification,
+									}
+								: null
+						"
+						@member-type-change="onMemberTypeChange"
+					/>
+					<MembershipTable
+						v-model:memberships="editableMemberships"
+						:organizations-options="membershipOrganizationsOptions"
+						member-type="Organization"
+					/>
+				</div>
 			</div>
-		</div>
-	</form>
+		</form>
+	</UiDatasetPage>
 </template>

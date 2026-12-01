@@ -106,114 +106,107 @@ const { data } = await useLazyAsyncData(
 </script>
 
 <template>
-	<cv-breadcrumb no-trailing-slash>
-		<cv-breadcrumb-item><a href="/admin">Datasets</a></cv-breadcrumb-item>
-		<cv-breadcrumb-item>Organizations</cv-breadcrumb-item>
-	</cv-breadcrumb>
-	<h1 class="mb-8 mt-4 font-normal">Organizations</h1>
-	<cv-data-table-skeleton
-		v-if="!data"
+	<UiDatasetPage
+		:breadcrumbs="[{ label: 'Organizations' }]"
 		title="Organizations"
-		helper-text="ข้อมูลองค์กรทั้งหมด"
-	/>
-	<div v-else class="relative">
-		<div class="flex flex-col items-start gap-12 md:flex-row">
-			<div
-				class="w-xs sticky top-16 -mr-4 flex max-h-[calc(100dvh-5rem)] shrink-0 flex-col overflow-y-auto pr-4"
-			>
-				<cv-radio-group legend-text="Classification" vertical>
-					<cv-radio-button
-						v-for="classification in classificationOptions"
-						:key="classification"
-						v-model="filters.classification"
-						name="organization-classification"
-						:label="
-							organizationTypeLabelWithAll[classification as string] ??
-							classification
-						"
-						:value="classification"
-					/>
-				</cv-radio-group>
-			</div>
-			<div class="w-full min-w-0 overflow-x-auto">
-				<cv-data-table
-					title="Organizations"
-					helper-text="ข้อมูลองค์กรทั้งหมด"
-					@search="handleSearchChange"
-				>
-					<template #headings>
-						<cv-data-table-heading id="sb-name" heading="Name" class="w-md" />
-						<cv-data-table-heading id="sb-image" heading="Image" />
-						<cv-data-table-heading id="sb-color" heading="Color" />
-						<cv-data-table-heading
-							id="sb-classification"
-							heading="Classification"
-						/>
-						<cv-data-table-heading
-							id="sb-founding-date"
-							heading="Founding Date"
-						/>
-						<cv-data-table-heading
-							id="sb-dissolution-date"
-							heading="Dissolution Date"
-						/>
-					</template>
-					<template #data>
-						<cv-data-table-row
-							v-for="row in data.organizations"
-							:id="row.id"
-							:key="row.id"
-							:value="row.id"
-						>
-							<cv-data-table-cell>
-								<a
-									:href="`/admin/organizations/${row.id}`"
-									class="w-full text-inherit hover:underline"
-									>{{ row.name }}</a
-								>
-							</cv-data-table-cell>
-							<cv-data-table-cell>
-								<div
-									v-if="row.image"
-									class="flex size-8 items-center justify-center overflow-hidden rounded-full border border-gray-300 bg-[#F4F4F4]"
-								>
-									<img
-										:src="row.image"
-										class="size-8 rounded-full object-cover"
-									/>
-								</div>
-							</cv-data-table-cell>
-							<cv-data-table-cell>
-								<div
-									v-if="row.color"
-									class="size-8 rounded-full border border-gray-300"
-									:style="{ backgroundColor: row.color }"
-								/>
-							</cv-data-table-cell>
-							<cv-data-table-cell>
-								{{
-									organizationTypeLabel[row.classification] ??
-									row.classification
-								}}
-							</cv-data-table-cell>
-							<cv-data-table-cell class="text-nowrap">
-								{{ formatDate(row.founding_date) ?? '-' }}
-							</cv-data-table-cell>
-							<cv-data-table-cell class="text-nowrap">
-								{{ formatDate(row.dissolution_date) ?? '-' }}
-							</cv-data-table-cell>
-						</cv-data-table-row>
-					</template>
-				</cv-data-table>
-				<ui-pagination
-					:page="paginationData.page"
-					:page-size="paginationData.pageSize"
-					:total-count="data.totalCount ?? 0"
-					:number-of-page="numberOfPage"
-					@on-page-change="handlePageChange"
-					@on-page-size-change="handlePageSizeChange"
+	>
+		<template v-if="data" #sidebar>
+			<cv-radio-group legend-text="Classification" vertical>
+				<cv-radio-button
+					v-for="classification in classificationOptions"
+					:key="classification"
+					v-model="filters.classification"
+					name="organization-classification"
+					:label="
+						organizationTypeLabelWithAll[classification as string] ??
+						classification
+					"
+					:value="classification"
 				/>
-			</div>
-		</div>
-	</div>
+			</cv-radio-group>
+		</template>
+		<cv-data-table-skeleton
+			v-if="!data"
+			title="Organizations"
+			helper-text="ข้อมูลองค์กรทั้งหมด"
+		/>
+		<template v-else>
+			<cv-data-table
+				title="Organizations"
+				helper-text="ข้อมูลองค์กรทั้งหมด"
+				@search="handleSearchChange"
+			>
+				<template #headings>
+					<cv-data-table-heading id="sb-name" heading="Name" class="w-md" />
+					<cv-data-table-heading id="sb-image" heading="Image" />
+					<cv-data-table-heading id="sb-color" heading="Color" />
+					<cv-data-table-heading
+						id="sb-classification"
+						heading="Classification"
+					/>
+					<cv-data-table-heading
+						id="sb-founding-date"
+						heading="Founding Date"
+					/>
+					<cv-data-table-heading
+						id="sb-dissolution-date"
+						heading="Dissolution Date"
+					/>
+				</template>
+				<template #data>
+					<cv-data-table-row
+						v-for="row in data.organizations"
+						:id="row.id"
+						:key="row.id"
+						:value="row.id"
+					>
+						<cv-data-table-cell>
+							<a
+								:href="`/admin/organizations/${row.id}`"
+								class="w-full text-inherit hover:underline"
+								>{{ row.name }}</a
+							>
+						</cv-data-table-cell>
+						<cv-data-table-cell>
+							<div
+								v-if="row.image"
+								class="flex size-8 items-center justify-center overflow-hidden rounded-full border border-gray-300 bg-[#F4F4F4]"
+							>
+								<img
+									:src="row.image"
+									class="size-8 rounded-full object-cover"
+								/>
+							</div>
+						</cv-data-table-cell>
+						<cv-data-table-cell>
+							<div
+								v-if="row.color"
+								class="size-8 rounded-full border border-gray-300"
+								:style="{ backgroundColor: row.color }"
+							/>
+						</cv-data-table-cell>
+						<cv-data-table-cell>
+							{{
+								organizationTypeLabel[row.classification] ?? row.classification
+							}}
+						</cv-data-table-cell>
+						<cv-data-table-cell class="text-nowrap">
+							{{ formatDate(row.founding_date) ?? '-' }}
+						</cv-data-table-cell>
+						<cv-data-table-cell class="text-nowrap">
+							{{ formatDate(row.dissolution_date) ?? '-' }}
+						</cv-data-table-cell>
+					</cv-data-table-row>
+				</template>
+			</cv-data-table>
+			<ui-pagination
+				:page="paginationData.page"
+				:page-size="paginationData.pageSize"
+				:total-count="data.totalCount ?? 0"
+				:number-of-page="numberOfPage"
+				@on-page-change="handlePageChange"
+				@on-page-size-change="handlePageSizeChange"
+			/>
+		</template>
+	</UiDatasetPage>
 </template>

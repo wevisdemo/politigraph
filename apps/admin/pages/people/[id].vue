@@ -242,43 +242,46 @@ watch(
 </script>
 
 <template>
-	<cv-breadcrumb no-trailing-slash>
-		<cv-breadcrumb-item><a href="/admin">Datasets</a></cv-breadcrumb-item>
-		<cv-breadcrumb-item><a href="/admin/people">People</a></cv-breadcrumb-item>
-		<cv-breadcrumb-item>{{ peopleData?.name }}</cv-breadcrumb-item>
-	</cv-breadcrumb>
-
 	<FeedbackToast :notification="toast.notification" @close="toast.hide" />
 
-	<UiEntityHeader
-		entity="person"
-		:entity-id="route.params.id as string"
-		:title="peopleData?.name"
-		:publish-status="peopleData?.publish_status"
-		:is-save-disabled="isSaving"
-		@toggle-publish-status="togglePublishStatus"
-		@save="guardSave(saveChanges)"
-	/>
-
-	<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-		<PeopleDetail
-			v-model="peopleData"
-			:preview-image="previewImage"
-			@crop="setImageBlob"
-			@delete="
-				() => {
-					if (!peopleData) return;
-					peopleData.image = null;
-					clearImage();
-				}
-			"
-		/>
-		<div v-if="peopleData" class="flex flex-col gap-6">
-			<MembershipTable
-				v-model:memberships="editableMemberships"
-				:organizations-options="organizationsOptions"
-				member-type="Person"
+	<UiDatasetPage
+		:breadcrumbs="[
+			{ label: 'People', href: '/admin/people' },
+			{ label: peopleData?.name },
+		]"
+	>
+		<template #header>
+			<UiEntityHeader
+				entity="person"
+				:entity-id="route.params.id as string"
+				:title="peopleData?.name"
+				:publish-status="peopleData?.publish_status"
+				:is-save-disabled="isSaving"
+				@toggle-publish-status="togglePublishStatus"
+				@save="guardSave(saveChanges)"
 			/>
+		</template>
+
+		<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+			<PeopleDetail
+				v-model="peopleData"
+				:preview-image="previewImage"
+				@crop="setImageBlob"
+				@delete="
+					() => {
+						if (!peopleData) return;
+						peopleData.image = null;
+						clearImage();
+					}
+				"
+			/>
+			<div v-if="peopleData" class="flex flex-col gap-6">
+				<MembershipTable
+					v-model:memberships="editableMemberships"
+					:organizations-options="organizationsOptions"
+					member-type="Person"
+				/>
+			</div>
 		</div>
-	</div>
+	</UiDatasetPage>
 </template>
