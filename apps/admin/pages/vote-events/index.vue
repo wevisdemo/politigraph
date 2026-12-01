@@ -68,6 +68,38 @@ if (filters.value.classification.length === 0) {
 	filters.value.classification = [...classificationOption];
 }
 
+const sortKeys = ['start_date', 'created_at', 'updated_at'] as const;
+type SortKey = (typeof sortKeys)[number];
+type SortOrder = 'ascending' | 'descending';
+
+const defaultSort = { key: 'start_date', order: 'descending' } as const;
+const querySortKey = getStringQueryParam(route.query.sortBy);
+
+const sort = ref<{ key: SortKey; order: SortOrder }>({
+	key: sortKeys.find((key) => key === querySortKey) ?? defaultSort.key,
+	order:
+		getStringQueryParam(route.query.sortOrder) === 'asc'
+			? 'ascending'
+			: 'descending',
+});
+// Only written for the sorted column: Carbon's third click emits 'none', which
+// is turned into ascending here and pushed back to the heading via its order prop
+const columnOrders = ref<Partial<Record<SortKey, SortOrder>>>({
+	[sort.value.key]: sort.value.order,
+});
+
+const handleSort = ({ name, order }: { name?: SortKey; order: string }) => {
+	if (!name) return;
+
+	const nextOrder = order === 'descending' ? 'descending' : 'ascending';
+
+	columnOrders.value[name] = nextOrder;
+
+	if (name !== sort.value.key || nextOrder !== sort.value.order) {
+		sort.value = { key: name, order: nextOrder };
+	}
+};
+
 const {
 	offset,
 	numberOfPage,
@@ -84,9 +116,17 @@ const {
 			filters.value.classification.length !== classificationOption.length
 				? filters.value.classification
 				: undefined,
+		sortBy: sort.value.key !== defaultSort.key ? sort.value.key : undefined,
+		sortOrder:
+			sort.value.key !== defaultSort.key ||
+			sort.value.order !== defaultSort.order
+				? sort.value.order === 'ascending'
+					? 'asc'
+					: 'desc'
+				: undefined,
 	}),
 	totalCount: () => data.value?.totalCount,
-	watch: [filters],
+	watch: [filters, sort],
 });
 
 const { data } = await useLazyAsyncData(
@@ -108,7 +148,13 @@ const { data } = await useLazyAsyncData(
 			voteEvents: {
 				__args: {
 					where,
-					sort: [{ start_date: 'DESC' }, { created_at: 'DESC' }],
+					sort: [
+						{
+							[sort.value.key]:
+								sort.value.order === 'ascending' ? 'ASC' : 'DESC',
+						},
+						{ created_at: 'DESC' },
+					],
 					limit: paginationData.value.pageSize,
 					offset: offset.value,
 				},
@@ -152,7 +198,7 @@ const { data } = await useLazyAsyncData(
 		};
 	},
 	{
-		watch: [paginationData.value, filters.value, debouncedSearch],
+		watch: [paginationData.value, filters.value, debouncedSearch, sort],
 	},
 );
 
@@ -268,6 +314,7 @@ const assemblyOptions = computed<FilterOption[]>(() => {
 					title="Vote Events"
 					helper-text="การลงมติทั้งหมด"
 					@search="handleSearchChange"
+					@sort="handleSort"
 				>
 					<template #headings>
 						<cv-data-table-heading
@@ -276,9 +323,30 @@ const assemblyOptions = computed<FilterOption[]>(() => {
 							order="ascending"
 							class="w-2xl"
 						/>
-						<cv-data-table-heading id="sb-votingdate" heading="Voting Date" />
-						<cv-data-table-heading id="sb-createdat" heading="Created At" />
-						<cv-data-table-heading id="sb-updatedat" heading="Last Updated" />
+						<cv-data-table-heading
+							id="sb-votingdate"
+							name="start_date"
+							heading="Voting Date"
+							class="min-w-36"
+							:order="columnOrders.start_date ?? 'none'"
+							sortable
+						/>
+						<cv-data-table-heading
+							id="sb-createdat"
+							name="created_at"
+							heading="Created At"
+							class="min-w-36"
+							:order="columnOrders.created_at ?? 'none'"
+							sortable
+						/>
+						<cv-data-table-heading
+							id="sb-updatedat"
+							name="updated_at"
+							heading="Last Updated"
+							class="min-w-36"
+							:order="columnOrders.updated_at ?? 'none'"
+							sortable
+						/>
 						<cv-data-table-heading id="sb-assembly" heading="Assemblies" />
 						<cv-data-table-heading id="sb-result" heading="Result" />
 						<cv-data-table-heading id="sb-link" heading="Links" />
