@@ -51,13 +51,13 @@ const save = computed(() => ({
 			</a>
 			<cv-button
 				v-if="publishStatus"
-				default="Unpublished"
+				default="Unpublish"
 				:icon="isPublished ? ViewOff16 : View16"
 				kind="tertiary"
 				:disabled="isPublishingDisabled"
 				@click="$emit('togglePublishStatus')"
 			>
-				{{ isPublished ? 'Unpublished' : 'Published' }}
+				{{ isPublished ? 'Unpublish' : 'Publish' }}
 			</cv-button>
 			<cv-button
 				:default="save.label"

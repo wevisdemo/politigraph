@@ -67,7 +67,7 @@ test.describe('Vote Event Detail', () => {
 			.getByRole('alert')
 			.filter({ hasText: 'Vote data needs review' });
 		const errorDescription =
-			'มตินี้จะยังไม่สามารถกดปุ่ม Published ได้จนกว่าจะแก้ไข ERROR ทั้งหมด';
+			'มตินี้จะยังไม่สามารถกดปุ่ม Publish ได้จนกว่าจะแก้ไข ERROR ทั้งหมด';
 		const resultAlert = page.getByText('Vote Result is not completed');
 		const resultSelect = page.getByLabel('Vote Result');
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Launch16 } from '@carbon/icons-vue';
+import { ArrowUpRight16 } from '@carbon/icons-vue';
 
 defineProps<{ href: string }>();
 </script>
@@ -11,6 +11,6 @@ defineProps<{ href: string }>();
 		rel="noopener noreferrer"
 		class="inline-flex items-center gap-1"
 	>
-		<slot /> <Launch16 />
+		<slot /> <ArrowUpRight16 />
 	</a>
 </template>

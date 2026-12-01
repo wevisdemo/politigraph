@@ -380,7 +380,7 @@ test.describe('Votes Management', () => {
 		await expect(page.getByText('Vote Result is not completed')).toBeVisible();
 		await expect(page.getByText('This item is unpublished')).toBeVisible();
 		await expect(
-			page.getByRole('button', { name: 'Published', exact: true }),
+			page.getByRole('button', { name: 'Publish', exact: true }),
 		).toBeDisabled();
 
 		const reOcrUrl = new URL(

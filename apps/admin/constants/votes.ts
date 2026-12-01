@@ -40,7 +40,7 @@ export const voteIssueCopy: Record<
 	},
 	UNPUBLISHED: {
 		title: 'This item is unpublished',
-		description: 'มตินี้จะยังไม่ถูกเผยแพร่จนกว่าจะกดปุ่ม Published',
+		description: 'มตินี้จะยังไม่ถูกเผยแพร่จนกว่าจะกดปุ่ม Publish',
 	},
 };
 

@@ -329,7 +329,7 @@ async function togglePublishStatus() {
 		title="Vote data needs review"
 		:sub-title="
 			voteValidationResult.errors.length
-				? 'มตินี้จะยังไม่สามารถกดปุ่ม Published ได้จนกว่าจะแก้ไข ERROR ทั้งหมด'
+				? 'มตินี้จะยังไม่สามารถกดปุ่ม Publish ได้จนกว่าจะแก้ไข ERROR ทั้งหมด'
 				: undefined
 		"
 		action-label="Review"

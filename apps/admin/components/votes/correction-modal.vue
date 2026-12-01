@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Checkbox16, CheckboxCheckedFilled16 } from '@carbon/icons-vue';
 import { closest } from 'fastest-levenshtein';
 
 const props = defineProps<{
@@ -70,19 +71,30 @@ function getSubmitPayload() {
 		<template #title> Review Suggested {{ label }} Corrections </template>
 		<template #content>
 			<div class="mb-4">
-				<p>ขั้นตอนการตรวจ:</p>
-				<p>
-					ตรวจสอบว่า Unrecognized {{ label }} {{ sameAs }} Suggested {{ label }}
-					ที่ควรจะเป็นหรือไม่
-				</p>
-				<p>หากชื่อตรง ให้ ☑ select ไว้ตามเดิม</p>
-				<p>
-					หากเจอชื่อที่ไม่ตรง ให้ ☐ deselect ชื่อนั้นและ
-					<UiExternalLink :href="howToUrl">
-						ดูวิธีรับมือกรณีชื่อไม่ตรงกับ Suggested {{ label }}
-					</UiExternalLink>
-				</p>
-				<p>เมื่อตรวจครบทุกรายชื่อแล้ว ให้กดปุ่ม Replace the Selections</p>
+				<p class="font-bold">ขั้นตอนการตรวจ:</p>
+				<ul class="list-disc pl-6">
+					<li>
+						ตรวจสอบว่า Unrecognized {{ label }} {{ sameAs }} Suggested
+						{{ label }}
+						ที่ควรจะเป็นหรือไม่
+						<ul class="list-disc pl-6">
+							<li>
+								หากชื่อตรง ให้
+								<CheckboxCheckedFilled16 class="inline" />
+								<b>select</b> ไว้ตามเดิม
+							</li>
+							<li>
+								หากเจอชื่อที่ไม่ตรง ให้
+								<Checkbox16 class="inline" />
+								<b>deselect</b> ชื่อนั้นและ
+								<UiExternalLink :href="howToUrl">
+									ดูวิธีรับมือกรณีชื่อไม่ตรงกับ Suggested {{ label }}
+								</UiExternalLink>
+							</li>
+						</ul>
+					</li>
+					<li>เมื่อตรวจครบทุกรายชื่อแล้ว ให้กดปุ่ม Replace selections</li>
+				</ul>
 			</div>
 			<cv-data-table>
 				<template #headings>
