@@ -28,15 +28,8 @@ const newUserRole = ref<'user' | 'admin'>('user');
 const userToRemove = ref<UserWithRole | null>(null);
 const userToChangePassword = ref<UserWithRole | null>(null);
 
-const {
-	offset,
-	numberOfPage,
-	paginationData,
-	handlePageChange,
-	handlePageSizeChange,
-} = usePaginationQuery({
+const { pagination, offset, queryKey } = useListQuery({
 	defaultPageSize: 20,
-	totalCount: () => users.value?.total,
 });
 
 const {
@@ -49,7 +42,7 @@ const {
 	async () => {
 		const { data, error } = await admin.listUsers({
 			query: {
-				limit: paginationData.value.pageSize,
+				limit: pagination.value.pageSize,
 				offset: offset.value,
 				sortBy: 'createdAt',
 				sortDirection: 'desc',
@@ -63,7 +56,7 @@ const {
 		return data;
 	},
 	{
-		watch: [paginationData.value],
+		watch: [queryKey],
 		server: false,
 	},
 );
@@ -200,8 +193,7 @@ const handleCreateUser = async () => {
 <template>
 	<div class="flex justify-center">
 		<div class="mx-auto w-full max-w-5xl">
-			<cv-data-table-skeleton v-if="status === 'pending'" title="Users" />
-			<div v-else-if="error" class="rounded bg-red-50 p-4 text-red-700">
+			<div v-if="error" class="rounded bg-red-50 p-4 text-red-700">
 				{{ error.message || 'Failed to load users' }}
 			</div>
 			<div v-else class="flex flex-col">
@@ -211,7 +203,15 @@ const handleCreateUser = async () => {
 				>
 					{{ actionError }}
 				</div>
-				<cv-data-table title="Users" helper-text="ผู้ใช้งานในระบบ">
+				<UiDataTable
+					v-model:page="pagination.page"
+					v-model:page-size="pagination.pageSize"
+					title="Users"
+					helper-text="ผู้ใช้งานในระบบ"
+					:rows="users?.users"
+					:total-count="users?.total"
+					:loading="status === 'pending'"
+				>
 					<template #actions>
 						<cv-button :icon="Add16" @click="openCreateUserModal">
 							New User
@@ -224,81 +224,60 @@ const handleCreateUser = async () => {
 						<cv-data-table-heading heading="Created On" />
 						<cv-data-table-heading heading="Actions" />
 					</template>
-					<template #data>
-						<cv-data-table-row
-							v-for="user in users?.users ?? []"
-							:key="user.id"
-							:value="user.id"
-						>
-							<cv-data-table-cell>
-								{{ user.name || '-' }}
-							</cv-data-table-cell>
-							<cv-data-table-cell>
-								{{ user.email || '-' }}
-							</cv-data-table-cell>
-							<cv-data-table-cell class="whitespace-nowrap">
-								{{ user.role }}
-							</cv-data-table-cell>
-							<cv-data-table-cell class="whitespace-nowrap">
-								{{ formatDate(user.createdAt) || '-' }}
-							</cv-data-table-cell>
-							<cv-data-table-cell>
-								<div class="flex items-center gap-1">
-									<cv-icon-button
-										:icon="Password16"
-										label="Change password"
-										tip-position="top"
-										size="sm"
-										kind="ghost"
-										:disabled="updatingUserId === user.id"
-										@click="openChangePasswordModal(user)"
-									/>
-									<cv-icon-button
-										:icon="
-											user.role === 'admin'
-												? UserIdentification16
-												: UserMilitary16
-										"
-										:label="
-											user.role === 'admin'
-												? 'Remove admin role'
-												: 'Assign admin role'
-										"
-										tip-position="top"
-										size="sm"
-										kind="ghost"
-										:disabled="updatingUserId === user.id"
-										@click="toggleAdminRole(user)"
-									/>
-									<cv-icon-button
-										:icon="TrashCan16"
-										label="Remove user"
-										tip-position="top"
-										size="sm"
-										kind="danger--ghost"
-										:disabled="updatingUserId === user.id"
-										@click="confirmRemoveUser(user)"
-									/>
-								</div>
-							</cv-data-table-cell>
-						</cv-data-table-row>
+					<template #row="{ row: user }">
+						<cv-data-table-cell>
+							{{ user.name || '-' }}
+						</cv-data-table-cell>
+						<cv-data-table-cell>
+							{{ user.email || '-' }}
+						</cv-data-table-cell>
+						<cv-data-table-cell class="whitespace-nowrap">
+							{{ user.role }}
+						</cv-data-table-cell>
+						<cv-data-table-cell class="whitespace-nowrap">
+							{{ formatDate(user.createdAt) || '-' }}
+						</cv-data-table-cell>
+						<cv-data-table-cell>
+							<div class="flex items-center gap-1">
+								<cv-icon-button
+									:icon="Password16"
+									label="Change password"
+									tip-position="top"
+									size="sm"
+									kind="ghost"
+									:disabled="updatingUserId === user.id"
+									@click="openChangePasswordModal(user)"
+								/>
+								<cv-icon-button
+									:icon="
+										user.role === 'admin'
+											? UserIdentification16
+											: UserMilitary16
+									"
+									:label="
+										user.role === 'admin'
+											? 'Remove admin role'
+											: 'Assign admin role'
+									"
+									tip-position="top"
+									size="sm"
+									kind="ghost"
+									:disabled="updatingUserId === user.id"
+									@click="toggleAdminRole(user)"
+								/>
+								<cv-icon-button
+									:icon="TrashCan16"
+									label="Remove user"
+									tip-position="top"
+									size="sm"
+									kind="danger--ghost"
+									:disabled="updatingUserId === user.id"
+									@click="confirmRemoveUser(user)"
+								/>
+							</div>
+						</cv-data-table-cell>
 					</template>
-				</cv-data-table>
-				<p
-					v-if="(users?.users ?? []).length === 0"
-					class="text-center text-sm opacity-50"
-				>
-					No users found
-				</p>
-
-				<ui-pagination
-					:page="paginationData.page"
-					:page-size="paginationData.pageSize"
-					:total-count="users?.total ?? 0"
-					:number-of-page="numberOfPage"
-					@on-page-change="handlePageChange"
-					@on-page-size-change="handlePageSizeChange"
-				/>
+				</UiDataTable>
 			</div>
 		</div>
 	</div>

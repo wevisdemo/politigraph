@@ -7,10 +7,6 @@ import {
 	type BillWhere,
 } from '@politigraph/graphql/genql';
 import { formatDate } from '~/utils/date';
-import { getStringQueryParam } from '~/utils/query';
-import { ref } from 'vue';
-
-const allOption = { label: 'ทั้งหมด', value: 'ALL' };
 
 definePageMeta({
 	layout: 'admin-layout',
@@ -28,17 +24,8 @@ type BillEvent = {
 	};
 };
 
-const route = useRoute();
 const graphqlClient = useGraphqlClient();
 
-const { debouncedSearch, handleSearchChange } = useDebouncedSearch({
-	onDebouncedChange: () => {
-		paginationData.value.page = 1;
-	},
-});
-
-const statusOption = Object.values(enumBillStatus);
-const creatorTypeOption = Object.values(enumBillCreatorType);
 const billType: Record<string, string> = {
 	IN_PROGRESS: 'กำลังดำเนินการ',
 	MERGED: 'ถูกรวมร่าง',
@@ -58,40 +45,37 @@ const eventCompletenessType: Record<string, string> = {
 	NEED_ACTIONS: 'ต้องแก้ไขเพิ่มเติม',
 };
 
-const filters = ref({
-	organization: getStringQueryParam(route.query.organization, 'ALL'),
-	status: getStringQueryParam(route.query.status, 'ALL'),
-	creatorType: getStringQueryParam(route.query.creatorType, 'ALL'),
-	eventCompleteness: getStringQueryParam(route.query.eventCompleteness, 'ALL'),
-});
+const statusOptions = Object.values(enumBillStatus).map((value) => ({
+	label: billType[value] ?? value,
+	value,
+}));
+const creatorTypeOptions = Object.values(enumBillCreatorType).map((value) => ({
+	label: creatorType[value] ?? value,
+	value,
+}));
+const eventCompletenessOptions = Object.entries(eventCompletenessType).map(
+	([value, label]) => ({ label, value }),
+);
 
 const {
+	filters,
+	resetFilters,
+	search,
+	debouncedSearch,
+	handleSearchChange,
+	pagination,
 	offset,
-	numberOfPage,
-	paginationData,
-	handlePageChange,
-	handlePageSizeChange,
-} = usePaginationQuery({
-	getExtraQuery: () => ({
-		organization:
-			filters.value.organization !== 'ALL'
-				? filters.value.organization
-				: undefined,
-		status: filters.value.status !== 'ALL' ? filters.value.status : undefined,
-		creatorType:
-			filters.value.creatorType !== 'ALL'
-				? filters.value.creatorType
-				: undefined,
-		eventCompleteness:
-			filters.value.eventCompleteness !== 'ALL'
-				? filters.value.eventCompleteness
-				: undefined,
-	}),
-	totalCount: () => data.value?.totalCount,
-	watch: [filters],
+	queryKey,
+} = useListQuery({
+	filters: {
+		organization: 'ALL',
+		status: 'ALL',
+		creatorType: 'ALL',
+		eventCompleteness: 'ALL',
+	},
 });
 
-const { data } = await useLazyAsyncData(
+const { data, status } = await useLazyAsyncData(
 	'bills',
 	async () => {
 		const where = {
@@ -173,7 +157,7 @@ const { data } = await useLazyAsyncData(
 				__args: {
 					where,
 					sort: [{ updated_at: 'DESC' }, { created_at: 'DESC' }],
-					limit: paginationData.value.pageSize,
+					limit: pagination.value.pageSize,
 					offset: offset.value,
 				},
 				id: true,
@@ -217,7 +201,7 @@ const { data } = await useLazyAsyncData(
 		};
 	},
 	{
-		watch: [paginationData.value, filters.value, debouncedSearch],
+		watch: [queryKey],
 	},
 );
 
@@ -299,127 +283,99 @@ const isComplete = (data: unknown[]) => {
 <template>
 	<UiDatasetPage :breadcrumbs="[{ label: 'Bills' }]" title="Bills">
 		<template v-if="data" #sidebar>
-			<BillsFilter
-				v-model:filters="filters"
-				:organization-option="[
-					allOption,
-					...organizationsOption.map((o) => ({
-						label: o.label,
-						value: o.value,
-					})),
-				]"
-				:status-options="[
-					allOption,
-					...statusOption.map((s) => ({
-						label: billType[s],
-						value: s,
-					})),
-				]"
-				:creator-type-options="[
-					allOption,
-					...creatorTypeOption.map((c) => ({
-						label: creatorType[c],
-						value: c,
-					})),
-				]"
-				:event-completeness-options="[
-					allOption,
-					...Object.entries(eventCompletenessType).map(([value, label]) => ({
-						value,
-						label,
-					})),
-				]"
-			/>
+			<FormFilterPanel @reset="resetFilters">
+				<FormFilterOptions
+					v-model="filters.organization"
+					label="Propose in Representative Term"
+					type="radio"
+					name="bills-organization-filter"
+					:options="organizationsOption"
+				/>
+				<FormFilterOptions
+					v-model="filters.status"
+					label="Status"
+					type="radio"
+					name="bills-status-filter"
+					:options="statusOptions"
+				/>
+				<FormFilterOptions
+					v-model="filters.creatorType"
+					label="Creator Type"
+					type="radio"
+					name="bills-creator-type-filter"
+					:options="creatorTypeOptions"
+				/>
+				<FormFilterOptions
+					v-model="filters.eventCompleteness"
+					label="Event Completeness"
+					type="radio"
+					name="bills-event-completeness-filter"
+					:options="eventCompletenessOptions"
+				/>
+			</FormFilterPanel>
 		</template>
-		<cv-data-table-skeleton
-			v-if="!data"
+		<UiDataTable
+			v-model:page="pagination.page"
+			v-model:page-size="pagination.pageSize"
 			title="Bills"
 			helper-text="กฏหมายและร่างกฏหมาย"
-		/>
-		<template v-else>
-			<cv-data-table
-				title="Bills"
-				helper-text="กฏหมายและร่างกฏหมาย"
-				@search="handleSearchChange"
-			>
-				<template #headings>
-					<cv-data-table-heading
-						id="sb-title"
-						heading="Nickname/Title"
-						order="ascending"
-						class="w-2xl"
-					/>
-					<cv-data-table-heading id="sb-status" heading="Status" />
-					<cv-data-table-heading id="sb-creator-type" heading="Creator Type" />
-					<cv-data-table-heading
-						id="sb-proposal-date"
-						heading="Proposal Date"
-					/>
-					<cv-data-table-heading id="sb-events-completeness">
-						<div class="flex flex-row items-center gap-1">
-							Events
-							<cv-tooltip alignment="end" direction="bottom">
-								<template #content>
-									<div class="-ml-2 flex flex-col py-1">
-										Event ที่มีข้อมูลครบถ้วน / ทั้งหมด
-										<bills-event-completeness-remark class="ml-4" />
-									</div>
-								</template>
-							</cv-tooltip>
-						</div>
-					</cv-data-table-heading>
-				</template>
-				<template #data>
-					<cv-data-table-row
-						v-for="row in data.bills"
-						:id="row.id"
-						:key="row.id"
-						:value="row.id"
-						class="cursor-pointer"
+			:rows="data?.bills"
+			:total-count="data?.totalCount"
+			:loading="status === 'pending'"
+			:initial-search-value="search"
+			@search="handleSearchChange"
+		>
+			<template #headings>
+				<cv-data-table-heading
+					id="sb-title"
+					heading="Nickname/Title"
+					class="w-2xl"
+				/>
+				<cv-data-table-heading id="sb-status" heading="Status" />
+				<cv-data-table-heading id="sb-creator-type" heading="Creator Type" />
+				<cv-data-table-heading id="sb-proposal-date" heading="Proposal Date" />
+				<cv-data-table-heading id="sb-events-completeness">
+					<div class="flex flex-row items-center gap-1">
+						Events
+						<cv-tooltip alignment="end" direction="bottom">
+							<template #content>
+								<div class="-ml-2 flex flex-col py-1">
+									Event ที่มีข้อมูลครบถ้วน / ทั้งหมด
+									<bills-event-completeness-remark class="ml-4" />
+								</div>
+							</template>
+						</cv-tooltip>
+					</div>
+				</cv-data-table-heading>
+			</template>
+			<template #row="{ row }">
+				<cv-data-table-cell>
+					<a
+						:href="`/admin/bills/${row.id}`"
+						class="w-full text-inherit hover:underline"
+						>{{ row.nickname != null ? row.nickname : row.title }}</a
 					>
-						<cv-data-table-cell>
-							<a
-								:href="`./bills/${row.id}`"
-								class="w-full text-inherit hover:underline"
-								>{{ row.nickname != null ? row.nickname : row.title }}</a
-							>
-						</cv-data-table-cell>
-						<cv-data-table-cell class="text-nowrap">
-							{{ billType[row.status] }}
-						</cv-data-table-cell>
-						<cv-data-table-cell class="text-nowrap">
-							{{ creatorType[row.creator_type] }}
-						</cv-data-table-cell>
-						<cv-data-table-cell class="text-nowrap">
-							{{ formatDate(row.proposal_date) }}
-						</cv-data-table-cell>
-						<cv-data-table-cell class="text-nowrap">
-							<p
-								:class="{
-									'text-sm text-green-500': isComplete(row.events),
-									'text-sm text-red-500': !isComplete(row.events),
-								}"
-							>
-								{{ formatCompleteness(row.events) }}
-							</p>
-						</cv-data-table-cell>
-					</cv-data-table-row>
-				</template>
-			</cv-data-table>
-			<ui-pagination
-				:page="paginationData.page"
-				:page-size="paginationData.pageSize"
-				:total-count="data.totalCount ?? 0"
-				:number-of-page="numberOfPage"
-				@on-page-change="handlePageChange"
-				@on-page-size-change="handlePageSizeChange"
-			/>
-		</template>
+				</cv-data-table-cell>
+				<cv-data-table-cell class="text-nowrap">
+					{{ billType[row.status] }}
+				</cv-data-table-cell>
+				<cv-data-table-cell class="text-nowrap">
+					{{ creatorType[row.creator_type] }}
+				</cv-data-table-cell>
+				<cv-data-table-cell class="text-nowrap">
+					{{ formatDate(row.proposal_date) }}
+				</cv-data-table-cell>
+				<cv-data-table-cell class="text-nowrap">
+					<p
+						:class="{
+							'text-sm text-green-500': isComplete(row.events),
+							'text-sm text-red-500': !isComplete(row.events),
+						}"
+					>
+						{{ formatCompleteness(row.events) }}
+					</p>
+				</cv-data-table-cell>
+			</template>
+		</UiDataTable>
 	</UiDatasetPage>
 </template>
-
-<style scoped>
-::v-deep(.bx--table-toolbar) {
-	background-color: white;
-}
-</style>

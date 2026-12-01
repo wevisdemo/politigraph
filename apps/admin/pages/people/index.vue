@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import { Add16 } from '@carbon/icons-vue';
 import { enumPublishStatus } from '@politigraph/graphql/genql';
-import { getStringQueryParam } from '~/utils/query';
-import { ref } from 'vue';
+import { formatDate } from '~/utils/date';
 
 definePageMeta({
 	layout: 'admin-layout',
@@ -11,39 +11,24 @@ useHead({
 	title: 'People | Politigraph Admin',
 });
 
-const route = useRoute();
 const graphqlClient = useGraphqlClient();
 
-const statusOption = [
+const statusOptions = [
 	enumPublishStatus.PUBLISHED,
 	enumPublishStatus.UNPUBLISHED,
-];
-
-const filters = ref({
-	status: getStringQueryParam(route.query.status, 'ALL'),
-	membership: getStringQueryParam(route.query.membership, 'ALL'),
-});
+].map((status) => ({ label: status, value: status }));
 
 const {
+	filters,
+	resetFilters,
+	search,
+	debouncedSearch,
+	handleSearchChange,
+	pagination,
 	offset,
-	numberOfPage,
-	paginationData,
-	handlePageChange,
-	handlePageSizeChange,
-} = usePaginationQuery({
-	getExtraQuery: () => ({
-		status: filters.value.status !== 'ALL' ? filters.value.status : undefined,
-		membership:
-			filters.value.membership !== 'ALL' ? filters.value.membership : undefined,
-	}),
-	totalCount: () => data.value?.totalCount,
-	watch: [filters],
-});
-
-const { debouncedSearch, handleSearchChange } = useDebouncedSearch({
-	onDebouncedChange: () => {
-		paginationData.value.page = 1;
-	},
+	queryKey,
+} = useListQuery({
+	filters: { status: 'ALL', membership: 'ALL' },
 });
 
 const partyMembershipCondition = {
@@ -53,7 +38,7 @@ const partyMembershipCondition = {
 	},
 };
 
-const { data } = await useLazyAsyncData(
+const { data, status } = await useLazyAsyncData(
 	'people',
 	async () => {
 		const where: Record<string, unknown> = {};
@@ -117,7 +102,7 @@ const { data } = await useLazyAsyncData(
 			people: {
 				__args: {
 					where: andClauses.length > 0 ? where : undefined,
-					limit: paginationData.value.pageSize,
+					limit: pagination.value.pageSize,
 					offset: offset.value,
 				},
 				id: true,
@@ -153,12 +138,11 @@ const { data } = await useLazyAsyncData(
 		};
 	},
 	{
-		watch: [paginationData.value, filters.value, debouncedSearch],
+		watch: [queryKey],
 	},
 );
 
 const membershipOptions = [
-	{ label: 'ทั้งหมด', value: 'ALL' },
 	{
 		label: 'ปัจจุบันสังกัดมากกว่า 1 พรรค (ข้อมูลผิด)',
 		value: 'PARTY_CONFLICT',
@@ -173,33 +157,91 @@ const membershipOptions = [
 <template>
 	<UiDatasetPage :breadcrumbs="[{ label: 'People' }]" title="People">
 		<template v-if="data" #sidebar>
-			<PeopleFilter
-				v-model:filters="filters"
-				:membership-options
-				:status-options="[
-					{ label: 'ทั้งหมด', value: 'ALL' },
-					...statusOption.map((status) => ({
-						label: status,
-						value: status,
-					})),
-				]"
-			/>
+			<FormFilterPanel @reset="resetFilters">
+				<FormFilterOptions
+					v-model="filters.membership"
+					label="Membership"
+					type="radio"
+					name="people-membership-filter"
+					:options="membershipOptions"
+				/>
+				<FormFilterOptions
+					v-model="filters.status"
+					label="Status"
+					type="radio"
+					name="people-status-filter"
+					:options="statusOptions"
+				/>
+			</FormFilterPanel>
 		</template>
-		<cv-data-table-skeleton
-			v-if="!data"
+		<UiDataTable
+			v-model:page="pagination.page"
+			v-model:page-size="pagination.pageSize"
 			title="People"
 			helper-text="ข้อมูลบุคคลทางการเมืองทั้งหมด"
-		/>
-		<PeopleTable
-			v-else
-			:people="data.people"
-			:total-count="data.totalCount"
-			:page="paginationData.page"
-			:page-size="paginationData.pageSize"
-			:number-of-page="numberOfPage"
-			@page-change="handlePageChange"
-			@page-size-change="handlePageSizeChange"
+			:rows="data?.people"
+			:total-count="data?.totalCount"
+			:loading="status === 'pending'"
+			:initial-search-value="search"
 			@search="handleSearchChange"
-		/>
+		>
+			<template #actions>
+				<cv-button :icon="Add16" @click="() => $router.push('/people/new')">
+					New Person
+				</cv-button>
+			</template>
+			<template #headings>
+				<cv-data-table-heading id="sb-title" heading="Name" class="min-w-64" />
+				<cv-data-table-heading id="sb-post" heading="Post" />
+				<cv-data-table-heading
+					id="sb-created"
+					heading="Created"
+					class="min-w-32"
+				/>
+				<cv-data-table-heading
+					id="sb-lastupdate"
+					heading="Last Updated"
+					class="min-w-32"
+				/>
+				<cv-data-table-heading id="sb-status" heading="Status" />
+			</template>
+			<template #row="{ row }">
+				<cv-data-table-cell>
+					<a
+						:href="`/admin/people/${row.id}`"
+						class="w-full text-inherit hover:underline"
+						>{{ row.name }}</a
+					>
+				</cv-data-table-cell>
+				<cv-data-table-cell>
+					<div
+						v-if="row.memberships.length > 0"
+						class="flex flex-wrap gap-1 py-2"
+					>
+						<template
+							v-for="membership in row.memberships"
+							:key="membership.id"
+						>
+							<div
+								v-if="membership.post"
+								class="rounded-3xl bg-[#D0E2FF] px-2 pb-0.5 text-[#0043CE]"
+							>
+								{{ membership.post.label ?? '' }}
+							</div>
+						</template>
+					</div>
+					<p v-else>-</p>
+				</cv-data-table-cell>
+				<cv-data-table-cell>
+					{{ formatDate(row.created_at) ?? '-' }}
+				</cv-data-table-cell>
+				<cv-data-table-cell>
+					{{ formatDate(row.updated_at) ?? '-' }}
+				</cv-data-table-cell>
+				<cv-data-table-cell>
+					<PublishStatusLabel :status="row.publish_status" />
+				</cv-data-table-cell>
+			</template>
+		</UiDataTable>
 	</UiDatasetPage>
 </template>

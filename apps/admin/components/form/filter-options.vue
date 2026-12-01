@@ -9,7 +9,7 @@ export type FilterOption = {
 	children?: { label: string; value: string }[];
 };
 
-defineProps<{
+const props = defineProps<{
 	type: 'radio' | 'multi-select';
 	label: string;
 	name: string;
@@ -17,12 +17,17 @@ defineProps<{
 }>();
 
 const model = defineModel<string | string[]>();
+
+const radioOptions = computed<FilterOption[]>(() => [
+	{ label: 'ทั้งหมด', value: 'ALL' },
+	...props.options,
+]);
 </script>
 
 <template>
 	<cv-radio-group :legend-text="label" vertical>
 		<template v-if="type === 'radio'">
-			<template v-for="opt in options" :key="opt.value">
+			<template v-for="opt in radioOptions" :key="opt.value">
 				<details v-if="opt.children" class="group mb-2" open>
 					<summary
 						class="flex cursor-pointer list-none items-start gap-2 [&::-webkit-details-marker]:hidden"
