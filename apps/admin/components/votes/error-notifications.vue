@@ -9,6 +9,7 @@ import {
 
 const props = defineProps<{
 	voteEventId: string;
+	voteEventTitle: string;
 	errors: VoteIssue[];
 	warnings: VoteIssue[];
 	notices: VoteIssue[];
@@ -62,6 +63,7 @@ const reOcrIssueUrl = computed(
 	() =>
 		`https://github.com/wevisdemo/politigraph/issues/new?${new URLSearchParams({
 			template: 're-ocr.yml',
+			title: `[OCR ใหม่] ${props.voteEventTitle}`,
 			'vote-event-url': `${origin}/admin/vote-events/${props.voteEventId}`,
 		})}`,
 );

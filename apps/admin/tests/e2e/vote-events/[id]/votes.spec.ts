@@ -389,6 +389,7 @@ test.describe('Votes Management', () => {
 				.getAttribute('href'))!,
 		);
 		expect(reOcrUrl.searchParams.get('template')).toBe('re-ocr.yml');
+		expect(reOcrUrl.searchParams.get('title')).toMatch(/^\[OCR ใหม่\] .+/);
 		expect(reOcrUrl.searchParams.get('vote-event-url')).toMatch(
 			new RegExp(`/admin/vote-events/${voteEventId}$`),
 		);

@@ -712,6 +712,7 @@ function onIssueAction({ type, ids }: { type: VoteIssueType; ids: string[] }) {
 		<VotesErrorNotifications
 			v-if="voteEvent && voteValidationResult"
 			:vote-event-id="voteEvent.id"
+			:vote-event-title="voteEvent.title"
 			:errors="voteValidationResult.errors"
 			:warnings="voteValidationResult.warnings"
 			:notices="getVoteEventNotices(voteEvent)"
