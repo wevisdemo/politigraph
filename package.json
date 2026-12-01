@@ -26,31 +26,34 @@
 	},
 	"packageManager": "bun@1.4.2",
 	"overrides": {
+		"@apollo/server": {
+			"@graphql-tools/utils": "^12.1.0"
+		},
 		"@genql/cli": {
 			"undici": "^6.28.0"
 		}
 	},
 	"dependencies": {
-		"turbo": "^2.11.4"
+		"turbo": "^2.11.13"
 	},
 	"devDependencies": {
 		"@commitlint/cli": "^19.8.1",
 		"@commitlint/config-conventional": "^19.8.1",
 		"@eslint/js": "^10.0.1",
 		"@ianvs/prettier-plugin-sort-imports": "^4.7.1",
-		"@vue/test-utils": "^2.5.1",
+		"@vue/test-utils": "^2.6.0",
 		"astro-eslint-parser": "^2.1.0",
 		"doctoc": "^2.5.0",
 		"eslint": "^9.39.5",
-		"eslint-config-prettier": "^10.1.8",
+		"eslint-config-prettier": "^10.1.9",
 		"eslint-plugin-astro": "^2.1.1",
 		"happy-dom": "^21.0.4",
 		"husky": "^9.1.7",
 		"lint-staged": "^15.5.2",
-		"prettier": "^3.9.9",
+		"prettier": "^3.10.1",
 		"prettier-plugin-astro": "^0.14.1",
 		"prettier-plugin-tailwindcss": "^0.6.14",
-		"typescript-eslint": "^8.70.1",
+		"typescript-eslint": "^8.74.0",
 		"vitest": "^4.1.12"
 	}
 }
