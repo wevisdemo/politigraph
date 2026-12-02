@@ -253,7 +253,8 @@ export const voteEventWarningChecks = {
 >;
 
 /**
- * Matches vote events whose detail page shows a data warning.
+ * Matches vote events whose detail page shows a data warning, except missing order numbers,
+ * which a `where` cannot express.
  */
 export const incompleteVoteEventWhere: VoteEventWhere = {
 	OR: [
@@ -331,7 +332,7 @@ export function validateVotes({
 	}
 
 	findMissingOrders(votes.map((vote) => vote.vote_order)).forEach((order) =>
-		errors.push({ type: 'MISSING_ORDER_NUMBER', order }),
+		warnings.push({ type: 'MISSING_ORDER_NUMBER', order }),
 	);
 
 	votes.forEach((vote) => {

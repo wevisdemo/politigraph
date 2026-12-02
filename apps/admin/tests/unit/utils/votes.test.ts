@@ -169,7 +169,7 @@ describe('validateVotes', () => {
 			});
 
 			expect(
-				result.errors.filter((e) => e.type === 'MISSING_ORDER_NUMBER'),
+				result.warnings.filter((w) => w.type === 'MISSING_ORDER_NUMBER'),
 			).toEqual(
 				missing.map((order) => ({ type: 'MISSING_ORDER_NUMBER', order })),
 			);
@@ -229,9 +229,8 @@ describe('warning check where fragments match their predicates', () => {
 	});
 
 	test.each(Object.entries(voteEventWarningChecks))('%s', (_, check) => {
-		[{ result: null }, { result: '' }, { result: 'ผ่าน' }].forEach(
-			(voteEvent) =>
-				expect(matches(check.where, voteEvent)).toBe(check.isIssue(voteEvent)),
+		[{ result: null }, { result: '' }, { result: 'ผ่าน' }].forEach((voteEvent) =>
+			expect(matches(check.where, voteEvent)).toBe(check.isIssue(voteEvent)),
 		);
 	});
 });
