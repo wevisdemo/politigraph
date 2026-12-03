@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { CheckmarkFilled16, WarningFilled16 } from '@carbon/icons-vue';
 import {
 	type BillEnactEvent,
 	type BillMergeEvent,
@@ -93,11 +92,11 @@ const isEventComplete = (event: BillEventForm): boolean => {
 					<cv-data-table-heading>
 						<div class="flex flex-row items-center gap-1">
 							Status
-							<cv-tooltip alignment="end" direction="bottom">
+							<UiTooltip>
 								<template #content>
 									<bills-event-completeness-remark class="ml-2" />
 								</template>
-							</cv-tooltip>
+							</UiTooltip>
 						</div>
 					</cv-data-table-heading>
 				</template>
@@ -105,7 +104,7 @@ const isEventComplete = (event: BillEventForm): boolean => {
 					<cv-data-table-row
 						v-for="(event, index) in events"
 						:key="event.id"
-						:class="{ 'unsaved-row': hasChanges(event) }"
+						:class="{ '[&>td]:bg-unsaved-bg!': hasChanges(event) }"
 					>
 						<cv-data-table-cell>
 							<span class="font-medium">
@@ -136,11 +135,8 @@ const isEventComplete = (event: BillEventForm): boolean => {
 							</span>
 						</cv-data-table-cell>
 						<cv-data-table-cell>
-							<CheckmarkFilled16
-								v-if="isEventComplete(event)"
-								class="text-green-600"
-							/>
-							<WarningFilled16 v-else class="text-red-600" />
+							<UiStatusIcon v-if="isEventComplete(event)" kind="success" />
+							<UiStatusIcon v-else kind="warning" />
 						</cv-data-table-cell>
 						<template #expandedContent>
 							<div class="flex flex-col gap-4">
@@ -198,7 +194,6 @@ const isEventComplete = (event: BillEventForm): boolean => {
 									<bills-form-merge-event
 										:event="event"
 										:current-bill-id="currentBillId"
-										:incomplete="!isEventComplete(event)"
 										@update="(key, value) => updateEvent(index, key, value)"
 									/>
 								</template>
@@ -229,7 +224,6 @@ const isEventComplete = (event: BillEventForm): boolean => {
 								<template v-if="event.__typename === 'BillVoteEvent'">
 									<bills-form-vote-event
 										:event="event"
-										:incomplete="!isEventComplete(event)"
 										@update="(key, value) => updateEvent(index, key, value)"
 									/>
 								</template>
@@ -248,17 +242,13 @@ const isEventComplete = (event: BillEventForm): boolean => {
 </template>
 
 <style scoped>
-::v-deep(.bx--data-table tbody tr:not(.unsaved-row):hover),
-::v-deep(.bx--data-table tbody tr:not(.unsaved-row):hover td) {
+::v-deep(.bx--data-table tbody tr:hover),
+::v-deep(.bx--data-table tbody tr:hover td) {
 	background-color: transparent !important;
 }
 
 ::v-deep(.bx--data-table tbody tr.bx--expandable-row),
 ::v-deep(.bx--data-table tbody tr.bx--expandable-row td) {
 	background-color: transparent !important;
-}
-
-::v-deep(.unsaved-row) td {
-	background-color: #fff8e1 !important;
 }
 </style>

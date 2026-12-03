@@ -9,7 +9,6 @@ type BillVoteEventForm = Pick<
 
 const props = defineProps<{
 	event: BillVoteEventForm;
-	incomplete?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -98,7 +97,6 @@ const voteEventOptions = computed(() =>
 			</div>
 			<cv-radio-group
 				legend-text="Select matched vote events from the same date"
-				:class="{ 'radio-group--incomplete': props.incomplete }"
 				vertical
 			>
 				<FormRadioInputWithDetails
@@ -174,9 +172,3 @@ const voteEventOptions = computed(() =>
 		</div>
 	</div>
 </template>
-
-<style scoped>
-.radio-group--incomplete :deep(.bx--label) {
-	color: #da1e28 !important;
-}
-</style>

@@ -193,16 +193,21 @@ const handleCreateUser = async () => {
 <template>
 	<div class="flex justify-center">
 		<div class="mx-auto w-full max-w-5xl">
-			<div v-if="error" class="rounded bg-red-50 p-4 text-red-700">
-				{{ error.message || 'Failed to load users' }}
-			</div>
+			<cv-inline-notification
+				v-if="error"
+				low-contrast
+				hide-close-button
+				kind="error"
+				:title="error.message || 'Failed to load users'"
+			/>
 			<div v-else class="flex flex-col">
-				<div
+				<cv-inline-notification
 					v-if="actionError"
-					class="rounded bg-red-50 px-4 py-3 text-sm text-red-700"
-				>
-					{{ actionError }}
-				</div>
+					low-contrast
+					hide-close-button
+					kind="error"
+					:title="actionError"
+				/>
 				<UiDataTable
 					v-model:page="pagination.page"
 					v-model:page-size="pagination.pageSize"
@@ -239,16 +244,15 @@ const handleCreateUser = async () => {
 						</cv-data-table-cell>
 						<cv-data-table-cell>
 							<div class="flex items-center gap-1">
-								<cv-icon-button
+								<UiIconButton
 									:icon="Password16"
 									label="Change password"
-									tip-position="top"
 									size="sm"
 									kind="ghost"
 									:disabled="updatingUserId === user.id"
 									@click="openChangePasswordModal(user)"
 								/>
-								<cv-icon-button
+								<UiIconButton
 									:icon="
 										user.role === 'admin'
 											? UserIdentification16
@@ -259,16 +263,14 @@ const handleCreateUser = async () => {
 											? 'Remove admin role'
 											: 'Assign admin role'
 									"
-									tip-position="top"
 									size="sm"
 									kind="ghost"
 									:disabled="updatingUserId === user.id"
 									@click="toggleAdminRole(user)"
 								/>
-								<cv-icon-button
+								<UiIconButton
 									:icon="TrashCan16"
 									label="Remove user"
-									tip-position="top"
 									size="sm"
 									kind="danger--ghost"
 									:disabled="updatingUserId === user.id"

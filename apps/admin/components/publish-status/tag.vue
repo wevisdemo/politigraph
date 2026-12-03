@@ -10,19 +10,19 @@ const variation = computed(() => {
 		case 'PUBLISHED':
 			return {
 				label: 'Published',
-				background: '#a7f0ba',
-				foreground: '#0e6027',
+				background: 'bg-success-bg',
+				dot: 'bg-success',
 			};
 		case 'UNPUBLISHED':
 			return {
 				label: 'Unpublished',
-				background: '#e5e0df',
-				foreground: '#000',
+				background: 'bg-[#e5e0df]',
+				dot: 'bg-black',
 			};
 		case 'ERROR':
-			return { label: 'Error', background: '#FFD7D9', foreground: '#A2191F' };
+			return { label: 'Error', background: 'bg-error-bg', dot: 'bg-error' };
 		default:
-			return { label: '', background: '', foreground: '' };
+			return { label: '', background: '', dot: '' };
 	}
 });
 </script>
@@ -30,15 +30,9 @@ const variation = computed(() => {
 <template>
 	<div
 		class="flex w-fit flex-row items-center gap-2 rounded-full border p-2"
-		:style="{
-			backgroundColor: variation.background,
-			color: variation.foreground,
-		}"
+		:class="variation.background"
 	>
-		<div
-			class="size-4 rounded-full"
-			:style="{ backgroundColor: variation.foreground }"
-		/>
+		<div class="size-4 rounded-full" :class="variation.dot" />
 		<div class="text-[12px] capitalize">
 			{{ variation.label }}
 		</div>

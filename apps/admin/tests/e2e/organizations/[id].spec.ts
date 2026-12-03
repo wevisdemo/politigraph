@@ -322,7 +322,7 @@ test.describe('Organization Detail - Membership CRUD', () => {
 
 		const rows = getMembershipRows(page);
 		await expect(rows).toHaveCount(1);
-		await expect(rows.first()).toHaveClass(/FFF8E1/);
+		await expect(rows.first()).toHaveClass(/bg-unsaved-bg/);
 		await expect(rows.first()).toContainText(postOrgName);
 		await expect(rows.first()).toContainText(postRole);
 
@@ -341,7 +341,7 @@ test.describe('Organization Detail - Membership CRUD', () => {
 		const persistedRows = getMembershipRows(page);
 		await expect(persistedRows).toHaveCount(1);
 		await expect(persistedRows.first()).toContainText(postOrgName);
-		await expect(persistedRows.first()).not.toHaveClass(/FFF8E1/);
+		await expect(persistedRows.first()).not.toHaveClass(/bg-unsaved-bg/);
 	});
 
 	test('edit membership post selection persists via Save Changes', async ({

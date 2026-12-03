@@ -242,10 +242,10 @@ const getRowClass = (id: string): string => {
 		return '';
 	}
 	if (props.editedRows.has(id)) {
-		return '[&>td]:bg-[#FCF4D6]';
+		return '[&>td]:bg-unsaved-bg';
 	}
 	if (errorIds.value.has(id)) {
-		return '[&>td]:bg-[#FFF1F1]';
+		return '[&>td]:bg-error-bg';
 	}
 	return '';
 };
@@ -347,8 +347,10 @@ const downloadCSV = () => {
 			@sort="onSort"
 		>
 			<template #actions>
-				<cv-icon-button
+				<UiIconButton
 					:icon="Download16"
+					label="Download CSV"
+					tip-position="bottom"
 					kind="ghost"
 					class="text-black"
 					@click="downloadCSV"
@@ -362,8 +364,9 @@ const downloadCSV = () => {
 						aria-label="Number of votes to add"
 					/>
 				</div>
-				<cv-icon-button
+				<UiIconButton
 					:label="`Add ${newRowCount} ${newRowCount > 1 ? 'Votes' : 'Vote'}`"
+					tip-position="bottom"
 					:icon="UserFollow16"
 					kind="secondary"
 					@click="addNewRows"

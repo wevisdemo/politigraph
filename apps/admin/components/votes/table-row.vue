@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { TrashCan16, WarningFilled16 } from '@carbon/icons-vue';
+import { TrashCan16 } from '@carbon/icons-vue';
 import type { Vote } from '@politigraph/graphql/genql';
 import type { AffiliationOption } from '~/composables/use-affiliation-options';
 import type { PeopleOption } from '~/composables/use-people-options';
@@ -42,7 +42,6 @@ const emit = defineEmits<{
 }>();
 
 const isLast = computed(() => props.index === props.total - 1);
-const tooltipDirection = computed(() => (isLast.value ? 'top' : 'bottom'));
 const isBadgeMissing = computed(() => !props.row.badge_number && !props.isNew);
 const isVoterInvalid = computed(
 	() => !props.selectedVoterId && !props.isVoterCellEdited && !props.isNew,
@@ -81,20 +80,15 @@ const isAffiliationInvalid = computed(
 					style="background: transparent; border: none"
 					@change="emit('edited', [row.id, 'badge_number'])"
 				/>
-				<cv-tooltip
+				<UiStatusIcon
 					v-if="isBadgeMissing"
-					:direction="tooltipDirection"
-					tip="Missing ID number."
-				>
-					<WarningFilled16 class="mr-2 inline-block" style="fill: #da1e28" />
-				</cv-tooltip>
+					kind="warning"
+					tooltip="Missing ID number."
+					class="mr-2"
+				/>
 			</div>
 		</cv-data-table-cell>
-		<cv-data-table-cell
-			colspan="3"
-			:class="{ 'text-[#DA1E28]': isVoterInvalid }"
-			@click="emit('startEditing', row.id, 2)"
-		>
+		<cv-data-table-cell colspan="3" @click="emit('startEditing', row.id, 2)">
 			<div v-if="activeColumn === 2">
 				<cv-combo-box
 					:model-value="selectedVoterId"
@@ -113,27 +107,19 @@ const isAffiliationInvalid = computed(
 				<p :class="{ 'text-[#707070]': !row.voter_name_raw }">
 					{{ voterLabel || row.voter_name_raw || 'Select voter name' }}
 				</p>
-				<cv-tooltip
+				<UiStatusIcon
 					v-if="isVoterInvalid"
-					:direction="tooltipDirection"
-					tip="Invalid name. Select a voter from the list."
-				>
-					<WarningFilled16 class="inline-block" style="fill: #da1e28" />
-				</cv-tooltip>
-				<cv-tooltip
+					kind="warning"
+					tooltip="Invalid name. Select a voter from the list."
+				/>
+				<UiStatusIcon
 					v-if="isVoterCellEdited"
-					:direction="tooltipDirection"
-					tip="Unsaved change"
-				>
-					<WarningFilled16 class="inline-block" style="fill: #ff8300" />
-				</cv-tooltip>
+					kind="unsaved"
+					tooltip="Unsaved change"
+				/>
 			</div>
 		</cv-data-table-cell>
-		<cv-data-table-cell
-			colspan="2"
-			:class="{ 'text-[#DA1E28]': isAffiliationInvalid }"
-			@click="emit('startEditing', row.id, 3)"
-		>
+		<cv-data-table-cell colspan="2" @click="emit('startEditing', row.id, 3)">
 			<div v-if="activeColumn === 3">
 				<cv-combo-box
 					:model-value="selectedAffiliationId"
@@ -161,20 +147,16 @@ const isAffiliationInvalid = computed(
 						'Select organization'
 					}}
 				</p>
-				<cv-tooltip
+				<UiStatusIcon
 					v-if="isAffiliationInvalid"
-					:direction="tooltipDirection"
-					tip="Unlinked affiliation. Select an organization from the list."
-				>
-					<WarningFilled16 class="inline-block" style="fill: #da1e28" />
-				</cv-tooltip>
-				<cv-tooltip
+					kind="warning"
+					tooltip="Unlinked affiliation. Select an organization from the list."
+				/>
+				<UiStatusIcon
 					v-if="isAffiliationCellEdited"
-					:direction="tooltipDirection"
-					tip="Unsaved change"
-				>
-					<WarningFilled16 class="inline-block" style="fill: #ff8300" />
-				</cv-tooltip>
+					kind="unsaved"
+					tooltip="Unsaved change"
+				/>
 			</div>
 		</cv-data-table-cell>
 		<cv-data-table-cell @click="emit('startEditing', row.id, 4)">
@@ -194,30 +176,25 @@ const isAffiliationInvalid = computed(
 					</cv-dropdown-item>
 				</cv-dropdown>
 			</div>
-			<div v-else class="flex items-center pl-4">
-				<div v-if="row.option" class="flex flex-row items-center gap-2">
+			<div v-else class="flex flex-row items-center gap-2 pl-4">
+				<div v-if="row.option">
 					<p>{{ row.option }}</p>
-					<cv-tooltip
+					<UiStatusIcon
 						v-if="!standardVoteOptions.includes(row.option)"
-						:direction="tooltipDirection"
-						alignment="end"
-						tip="Unexpected value"
-					>
-						<WarningFilled16 class="inline-block" style="fill: #da1e28" />
-					</cv-tooltip>
+						kind="error"
+						tooltip="Unexpected value"
+					/>
 				</div>
 				<p v-else class="text-[#707070]">Chose...</p>
-				<cv-tooltip
+				<UiStatusIcon
 					v-if="isOptionCellEdited"
-					:direction="tooltipDirection"
-					tip="Unsaved change"
-				>
-					<WarningFilled16 class="inline-block" style="fill: #ff8300" />
-				</cv-tooltip>
+					kind="unsaved"
+					tooltip="Unsaved change"
+				/>
 			</div>
 		</cv-data-table-cell>
 		<cv-data-table-cell align="right">
-			<cv-icon-button
+			<UiIconButton
 				label="ลบ"
 				kind="ghost"
 				:icon="TrashCan16"

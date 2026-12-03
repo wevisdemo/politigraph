@@ -14,4 +14,13 @@
 @theme {
 	--font-sans: 'IBM Plex Sans Thai Looped', sans-serif;
 	--font-mono: 'IBM Plex Mono', monospace;
+
+	--color-success: #24a148;
+	--color-success-bg: #defbe6;
+	--color-error: #da1e28;
+	--color-error-bg: #fff1f1;
+	--color-warning: #f1c21b;
+	--color-warning-bg: #fcf4d6;
+	--color-unsaved: #2e03bd;
+	--color-unsaved-bg: #edf5ff;
 }

@@ -188,7 +188,7 @@ const showModalDeleteMembership = (id: string, name: string | undefined) => {
 					<cv-data-table-row
 						v-for="m in memberships"
 						:key="m.id"
-						:class="m?.mode ? '[&>td]:bg-[#FFF8E1]' : ''"
+						:class="m?.mode ? '[&>td]:bg-unsaved-bg' : ''"
 					>
 						<cv-data-table-cell>
 							<a
@@ -235,13 +235,13 @@ const showModalDeleteMembership = (id: string, name: string | undefined) => {
 						</cv-data-table-cell>
 						<cv-data-table-cell>
 							<div class="flex gap-2">
-								<cv-icon-button
+								<UiIconButton
 									label="แก้ไข"
 									kind="ghost"
 									:icon="Edit16"
 									class="p-0"
 									@click="handleEditMembership(m)"
-								/><cv-icon-button
+								/><UiIconButton
 									label="ลบ"
 									kind="ghost"
 									:icon="TrashCan16"

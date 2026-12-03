@@ -337,14 +337,14 @@ const isComplete = (data: unknown[]) => {
 				<cv-data-table-heading id="sb-events-completeness">
 					<div class="flex flex-row items-center gap-1">
 						Events
-						<cv-tooltip alignment="end" direction="bottom">
+						<UiTooltip>
 							<template #content>
 								<div class="-ml-2 flex flex-col py-1">
 									Event ที่มีข้อมูลครบถ้วน / ทั้งหมด
 									<bills-event-completeness-remark class="ml-4" />
 								</div>
 							</template>
-						</cv-tooltip>
+						</UiTooltip>
 					</div>
 				</cv-data-table-heading>
 			</template>
@@ -367,12 +367,11 @@ const isComplete = (data: unknown[]) => {
 				</cv-data-table-cell>
 				<cv-data-table-cell class="text-nowrap">
 					<p
-						:class="{
-							'text-sm text-green-500': isComplete(row.events),
-							'text-sm text-red-500': !isComplete(row.events),
-						}"
+						class="flex items-center gap-2 text-sm"
+						:class="{ 'text-success': isComplete(row.events) }"
 					>
 						{{ formatCompleteness(row.events) }}
+						<UiStatusIcon v-if="!isComplete(row.events)" kind="warning" />
 					</p>
 				</cv-data-table-cell>
 			</template>

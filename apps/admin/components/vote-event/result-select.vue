@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { WarningFilled16 } from '@carbon/icons-vue';
-
 defineProps<{ modelValue?: string | null }>();
 
 defineEmits<{ (e: 'update:modelValue', value: string | null): void }>();
@@ -20,6 +18,6 @@ defineEmits<{ (e: 'update:modelValue', value: string | null): void }>();
 			<cv-select-option value="ผ่าน">ผ่าน</cv-select-option>
 			<cv-select-option value="ไม่ผ่าน">ไม่ผ่าน</cv-select-option>
 		</cv-select>
-		<WarningFilled16 v-if="!modelValue" class="mt-1 fill-yellow-500" />
+		<UiStatusIcon v-if="!modelValue" kind="warning" class="mt-1" />
 	</div>
 </template>

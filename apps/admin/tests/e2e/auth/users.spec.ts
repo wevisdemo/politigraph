@@ -43,6 +43,8 @@ test.describe('Users', () => {
 		await modal.getByRole('button', { name: 'Remove' }).click();
 		await expect(row).not.toBeVisible();
 
-		await expect(page.locator('.bg-red-50')).not.toBeVisible();
+		await expect(
+			page.locator('.bx--inline-notification--error'),
+		).not.toBeVisible();
 	});
 });

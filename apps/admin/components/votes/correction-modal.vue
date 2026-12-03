@@ -148,9 +148,7 @@ function getSubmitPayload() {
 						</cv-data-table-cell>
 						<cv-data-table-cell>{{ row.vote_order }}</cv-data-table-cell>
 						<cv-data-table-cell>{{ row.badge_number }}</cv-data-table-cell>
-						<cv-data-table-cell class="text-[#DA1E28]">
-							{{ row.raw }}
-						</cv-data-table-cell>
+						<cv-data-table-cell>{{ row.raw }}</cv-data-table-cell>
 						<cv-data-table-cell>{{ row.suggestion }}</cv-data-table-cell>
 					</cv-data-table-row>
 				</template>

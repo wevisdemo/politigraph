@@ -462,8 +462,8 @@ async function togglePublishStatus() {
 								<p class="font-bold">Related Links</p>
 
 								<div class="opacity-50">
-									สำหรับช่อง Notes ให้ใส่ชนิดเอกสาร เช่น "ใบประมวลผลการลงมติ"
-									หรือ "ระบบฐานข้อมูลรายงานและบันทึกการประชุม"
+									สำหรับช่อง Notes ให้ใส่ชนิดเอกสาร เช่น "ใบประมวลผลการลงมติ" หรือ
+									"ระบบฐานข้อมูลรายงานและบันทึกการประชุม"
 								</div>
 							</div>
 							<voteEventFormInput.Field name="links">

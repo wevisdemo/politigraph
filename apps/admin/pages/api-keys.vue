@@ -60,11 +60,11 @@ const Form = useForm({
 							:key="key.id"
 							:value="key.id"
 						>
-							<cv-data-table-cell> {{ key.name }} </cv-data-table-cell
-							><cv-data-table-cell>
+							<cv-data-table-cell>
+								{{ key.name }} </cv-data-table-cell><cv-data-table-cell>
 								{{ key.createdAt.toLocaleDateString() }} </cv-data-table-cell
 							><cv-data-table-cell>
-								<cv-icon-button
+								<UiIconButton
 									size="sm"
 									label="Delete"
 									kind="danger--ghost"

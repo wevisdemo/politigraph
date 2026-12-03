@@ -347,7 +347,7 @@ const assemblyOptions = computed<FilterOption[]>(() => {
 							target="_blank"
 							@click.stop
 						>
-							<cv-icon-button
+							<UiIconButton
 								kind="ghost"
 								:icon="
 									url.includes('.pdf') ? DocumentPdf16 : NotebookReference16

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { CheckmarkFilled16, WarningFilled16 } from '@carbon/icons-vue';
 import type { Vote, VoteEvent } from '@politigraph/graphql/genql';
 import { standardVoteOptions, voteCountKeyMap } from '~/constants/votes';
 
@@ -41,8 +40,8 @@ const options = computed(() => [
 		<h4>Vote Summary</h4>
 		<p class="text-sm">
 			ข้อมูลสรุปผลคะแนนที่ OCR จากหัวเอกสารบันทึกผลการลงมติ
-			โดยระบบจะใช้ผลคะแนนนี้ในการตรวจสอบข้อมูลการลงมติ (Votes)
-			ว่าถูกต้องตรงกันหรือไม่ กับผลรวมที่สรุปจากตาราง
+			โดยระบบจะใช้ผลคะแนนนี้ในการตรวจสอบข้อมูลการลงมติ (Votes) ว่าถูกต้องตรงกันหรือไม่
+			กับผลรวมที่สรุปจากตาราง
 		</p>
 		<div class="grid grid-cols-3 gap-3">
 			<div />
@@ -73,11 +72,11 @@ const options = computed(() => [
 				<div class="flex flex-row gap-1">
 					<span class="flex-1">{{ tableCount }}</span>
 					<template v-if="voteEvent && headingCountKey">
-						<CheckmarkFilled16
+						<UiStatusIcon
 							v-if="tableCount === (voteEvent[headingCountKey] ?? 0)"
-							class="text-green-600"
+							kind="success"
 						/>
-						<WarningFilled16 v-else class="text-red-600" />
+						<UiStatusIcon v-else kind="error" />
 					</template>
 				</div>
 			</template>

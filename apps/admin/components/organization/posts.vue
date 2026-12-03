@@ -100,7 +100,7 @@ const currentPostMembership = computed(() => {
 
 const getRowClass = (rowMode?: string): string => {
 	if (rowMode) {
-		return '[&>td]:bg-[#FFF8E1]';
+		return '[&>td]:bg-unsaved-bg';
 	}
 
 	return '';
@@ -531,14 +531,14 @@ watch(
 						</cv-data-table-cell>
 						<cv-data-table-cell>
 							<div class="flex gap-2">
-								<cv-icon-button
+								<UiIconButton
 									label="แก้ไข"
 									kind="ghost"
 									:icon="Edit16"
 									class="p-0"
 									@click="handleEditPost(post)"
 								/>
-								<cv-icon-button
+								<UiIconButton
 									label="ลบ"
 									kind="ghost"
 									:icon="TrashCan16"
@@ -632,7 +632,7 @@ watch(
 									<cv-data-table-row
 										v-for="m in activePostMemberships"
 										:key="m.id"
-										:class="m.mode ? '[&>td]:bg-[#FFF8E1]' : ''"
+										:class="m.mode ? '[&>td]:bg-unsaved-bg' : ''"
 									>
 										<cv-data-table-cell class="w-1/2">
 											<p
@@ -660,14 +660,14 @@ watch(
 										</cv-data-table-cell>
 										<cv-data-table-cell class="w-1/6">
 											<div class="flex gap-2">
-												<cv-icon-button
+												<UiIconButton
 													label="แก้ไข"
 													kind="ghost"
 													:icon="Edit16"
 													class="min-h-0 p-0"
 													@click="handleEditPostMembership(m)"
 												/>
-												<cv-icon-button
+												<UiIconButton
 													label="ลบ"
 													kind="ghost"
 													:icon="TrashCan16"
