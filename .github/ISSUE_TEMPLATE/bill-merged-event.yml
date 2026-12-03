@@ -1,0 +1,23 @@
+
+name: BillMergedEvent
+description: แจ้งกรณีไม่มีร่างกฎหมายให้เลือก
+title: "[BillMergedEvent] ไม่มีร่างกฏหมายให้เลือก"
+
+body:
+  - type: input
+    id: bill-name
+    attributes:
+      label: Bill name
+      description: ชื่อร่างกฎหมายที่เกี่ยวข้อง
+      placeholder: ชื่อร่างกฎหมาย
+    validations:
+      required: true
+
+  - type: input
+    id: bill-url
+    attributes:
+      label: URL Bill ที่เกี่ยวข้อง
+      description: URL ของหน้าร่างกฎหมายที่พบปัญหา
+      placeholder: https://...
+    validations:
+      required: true
