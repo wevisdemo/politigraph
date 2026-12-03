@@ -20,7 +20,7 @@ const route = useRoute();
 const graphqlClient = useGraphqlClient();
 
 const successToast = useToastNotification();
-const { isSaving, guardSave } = useSaveGuard(successToast);
+const { isSaving, guardSave } = useSaveGuard(successToast, () => isDirty.value);
 
 const events = ref<BillEventForm[]>([]);
 
@@ -215,7 +215,7 @@ const billFields = [
 	'people_signature_count',
 ] as const satisfies UpdateFields<BillUpdateInput>;
 
-async function handleSave() {
+function getBillChanges() {
 	const prevOrgs = billData.value?.organizations.map((d) => d.id) ?? [];
 	const nextOrgs = form.organizations ?? [];
 
@@ -263,13 +263,36 @@ async function handleSave() {
 			creatorOrganizationDisconnect,
 		),
 	};
-	const billUpdate = {
-		...changedSets(billData.value, form, billFields),
-		links: linksUpdate(links),
-		organizations: relationUpdate(organizationsConnect, organizationDisconnect),
-		creators: hasChanges(creators) ? creators : undefined,
-		co_creators: relationUpdate(coCreatorsConnect, coCreatorsDisconnect),
+	return {
+		links,
+		update: {
+			...changedSets(billData.value, form, billFields),
+			links: linksUpdate(links),
+			organizations: relationUpdate(
+				organizationsConnect,
+				organizationDisconnect,
+			),
+			creators: hasChanges(creators) ? creators : undefined,
+			co_creators: relationUpdate(coCreatorsConnect, coCreatorsDisconnect),
+		},
 	};
+}
+
+const isDirty = computed(() => {
+	if (!billData.value) return false;
+
+	const { update, links } = getBillChanges();
+	return (
+		hasChanges(update) ||
+		links.updates.length > 0 ||
+		events.value.some((event) =>
+			isBillEventEdited(billData.value?.events, event),
+		)
+	);
+});
+
+async function handleSave() {
+	const { update: billUpdate, links } = getBillChanges();
 
 	if (hasChanges(billUpdate)) {
 		await graphqlClient.mutation({
@@ -283,16 +306,7 @@ async function handleSave() {
 		});
 	}
 
-	await Promise.all(
-		links.updates.map(({ id, update }) =>
-			graphqlClient.mutation({
-				updateLinks: {
-					__args: { where: { id: { eq: id } }, update },
-					links: { id: true },
-				},
-			}),
-		),
-	);
+	await Promise.all(updateLinkMutations(graphqlClient, links.updates));
 
 	for (const event of events.value) {
 		const originalEvent = billData.value?.events?.find(
@@ -461,6 +475,7 @@ const { data: organizationList } = await useAsyncData(
 				:entity-id="route.params.id as string"
 				:title="billData?.title"
 				:is-save-disabled="isSaving"
+				:is-unchanged="!isDirty"
 				@save="guardSave(handleSave)"
 			/>
 		</template>

@@ -12,7 +12,7 @@ useHead({
 	title: 'New Person | Politigraph Admin',
 });
 
-const peopleDetailData = ref<PeopleDetailProps>({
+const emptyPerson: PeopleDetailProps = {
 	id: '',
 	name: '',
 	prefix: '',
@@ -28,14 +28,31 @@ const peopleDetailData = ref<PeopleDetailProps>({
 	previous_occupations: '',
 	image: '',
 	links: [],
-});
+};
+
+const peopleDetailData = ref<PeopleDetailProps>(structuredClone(emptyPerson));
 
 const router = useRouter();
 const graphqlClient = useGraphqlClient();
 const toast = useToastNotification();
-const { isSaving, guardSave } = useSaveGuard(toast);
 
 const { previewImage, setImageBlob, uploadImage } = useImageUpload();
+
+const isCreated = ref(false);
+const isDirty = computed(
+	() =>
+		!isCreated.value &&
+		(!!previewImage.value ||
+			hasChanges(
+				changedSets(
+					emptyPerson,
+					peopleDetailData.value,
+					Object.keys(emptyPerson) as (keyof PeopleDetailProps)[],
+				),
+			)),
+);
+
+const { isSaving, guardSave } = useSaveGuard(toast, () => isDirty.value);
 
 const personName = computed(
 	() =>
@@ -87,53 +104,45 @@ const savePeople = async () => {
 		return;
 	}
 
-	try {
-		const createPeopleResult = await graphqlClient.mutation({
-			createPeople: {
-				__args: {
-					input: [
-						{
-							prefix: peopleDetailData.value.prefix || '',
-							firstname: peopleDetailData.value.firstname || '',
-							middlename: peopleDetailData.value.middlename,
-							lastname: peopleDetailData.value.lastname || '',
-							firstname_en: peopleDetailData.value.firstname_en,
-							middlename_en: peopleDetailData.value.middlename_en,
-							lastname_en: peopleDetailData.value.lastname_en,
-							gender: peopleDetailData.value.gender,
-							birth_date: peopleDetailData.value.birth_date,
-							educations: peopleDetailData.value.educations,
-							previous_occupations: peopleDetailData.value.previous_occupations,
-							image: peopleDetailData.value.image || null,
-							publish_status: enumPublishStatus.UNPUBLISHED,
-							links: {
-								create: (peopleDetailData.value.links || []).map(
-									({ note, url }) => ({ node: { note, url } }),
-								),
-							},
+	const createPeopleResult = await graphqlClient.mutation({
+		createPeople: {
+			__args: {
+				input: [
+					{
+						prefix: peopleDetailData.value.prefix || '',
+						firstname: peopleDetailData.value.firstname || '',
+						middlename: peopleDetailData.value.middlename,
+						lastname: peopleDetailData.value.lastname || '',
+						firstname_en: peopleDetailData.value.firstname_en,
+						middlename_en: peopleDetailData.value.middlename_en,
+						lastname_en: peopleDetailData.value.lastname_en,
+						gender: peopleDetailData.value.gender,
+						birth_date: peopleDetailData.value.birth_date,
+						educations: peopleDetailData.value.educations,
+						previous_occupations: peopleDetailData.value.previous_occupations,
+						image: peopleDetailData.value.image || null,
+						publish_status: enumPublishStatus.UNPUBLISHED,
+						links: {
+							create: (peopleDetailData.value.links || []).map(
+								({ note, url }) => ({ node: { note, url } }),
+							),
 						},
-					],
-				},
-				people: { id: true },
+					},
+				],
 			},
-		});
+			people: { id: true },
+		},
+	});
 
-		const newPersonId = createPeopleResult.createPeople?.people?.[0]?.id;
-		if (!newPersonId) throw new Error('Failed to create person');
+	const newPersonId = createPeopleResult.createPeople?.people?.[0]?.id;
+	if (!newPersonId) throw new Error('Failed to create person');
 
-		toast.show({
-			kind: 'success',
-			title: 'บุคคลใหม่ถูกสร้างเรียบร้อยแล้ว',
-		});
-		router.replace(`/people/${newPersonId}`);
-	} catch (error) {
-		console.error('Failed to create new person:', error);
-		toast.show({
-			kind: 'warning',
-			title: 'เกิดข้อผิดพลาดในการบันทึกข้อมูล',
-			subTitle: 'กรุณาลองใหม่อีกครั้ง',
-		});
-	}
+	isCreated.value = true;
+	toast.show({
+		kind: 'success',
+		title: 'บุคคลใหม่ถูกสร้างเรียบร้อยแล้ว',
+	});
+	router.replace(`/people/${newPersonId}`);
 };
 </script>
 
@@ -152,6 +161,7 @@ const savePeople = async () => {
 				save-label="Create"
 				:save-icon="Add16"
 				:is-save-disabled="isSaving"
+				:is-unchanged="!isDirty"
 				@save="guardSave(savePeople)"
 			/>
 		</template>

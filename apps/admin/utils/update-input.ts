@@ -1,4 +1,4 @@
-import type { Link, LinkUpdateInput } from '@politigraph/graphql/genql';
+import type { Client, Link, LinkUpdateInput } from '@politigraph/graphql/genql';
 import { isEqual } from 'radash';
 
 type LinkFields = Partial<Pick<Link, 'id'>> & Pick<Link, 'note' | 'url'>;
@@ -8,16 +8,22 @@ export type UpdateFields<U> = readonly (keyof U)[];
 
 /**
  * Builds `{ field: { set: value } }` for the keys whose current value differs from the original.
- * `null` and `undefined` count as equal.
+ * `null`, `undefined` and `''` count as equal.
  */
 export function changedSets<T extends object, K extends keyof T>(
 	original: Partial<Record<K, unknown>> | null | undefined,
 	current: T,
 	keys: readonly K[],
 ) {
+	const toComparable = (value: unknown) =>
+		value === '' ? null : (value ?? null);
+
 	return Object.fromEntries(
 		keys
-			.filter((key) => !isEqual(original?.[key] ?? null, current[key] ?? null))
+			.filter(
+				(key) =>
+					!isEqual(toComparable(original?.[key]), toComparable(current[key])),
+			)
 			.map((key) => [key, { set: current[key] }]),
 	) as { [P in K]?: { set: T[P] } };
 }
@@ -52,6 +58,26 @@ export function diffLinks(original: LinkFields[], current: LinkFields[]) {
 
 	return { create, deleteIds, updates };
 }
+
+/**
+ * Starts one `updateLinks` mutation per edited link.
+ *
+ * @param client - GraphQL client to run the mutations with.
+ * @param updates - Edited links from `diffLinks`.
+ * @returns The running mutations.
+ */
+export const updateLinkMutations = (
+	client: Client,
+	updates: ReturnType<typeof diffLinks>['updates'],
+) =>
+	updates.map(({ id, update }) =>
+		client.mutation({
+			updateLinks: {
+				__args: { where: { id: { eq: id } }, update },
+				links: { id: true },
+			},
+		}),
+	);
 
 export const linksUpdate = (links: ReturnType<typeof diffLinks>) =>
 	links.create.length || links.deleteIds.length

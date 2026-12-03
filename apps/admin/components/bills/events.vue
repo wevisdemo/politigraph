@@ -53,12 +53,6 @@ const updateStartDate = (index: number, value: string | null) => {
 	);
 };
 
-const hasChanges = (event: BillEventForm): boolean => {
-	const original = props.originalEvents?.find((e) => e.id === event.id);
-	if (!original) return false;
-	return JSON.stringify(original) !== JSON.stringify(event);
-};
-
 const isEventComplete = (event: BillEventForm): boolean => {
 	if (event.__typename === 'BillMergeEvent') {
 		return event.main_bill !== null;
@@ -104,7 +98,12 @@ const isEventComplete = (event: BillEventForm): boolean => {
 					<cv-data-table-row
 						v-for="(event, index) in events"
 						:key="event.id"
-						:class="{ '[&>td]:bg-unsaved-bg!': hasChanges(event) }"
+						:class="{
+							'[&>td]:bg-unsaved-bg!': isBillEventEdited(
+								props.originalEvents,
+								event,
+							),
+						}"
 					>
 						<cv-data-table-cell>
 							<span class="font-medium">

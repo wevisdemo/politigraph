@@ -19,7 +19,7 @@ const route = useRoute();
 const graphqlClient = useGraphqlClient();
 
 const successToast = useToastNotification();
-const { isSaving, guardSave } = useSaveGuard(successToast);
+const { isSaving, guardSave } = useSaveGuard(successToast, () => isDirty.value);
 
 const { data: voteEventData, refresh: refreshVoteEvent } =
 	await useLazyAsyncData(`vote-event-detail-${route.params.id}`, async () => {
@@ -120,24 +120,14 @@ const voteEventFields = [
 	'publish_status',
 ] as const satisfies UpdateFields<VoteEventUpdateInput>;
 
-const voteEventFormInput = useForm({
-	defaultValues,
-	onSubmit: async ({ value }) => {
-		let organizationDisconnect: string[] = [],
-			organizationsConnect: string[] = [];
-		if (defaultValues.organizations && value.organizations) {
-			organizationDisconnect = diff(
-				defaultValues.organizations,
-				value.organizations,
-			);
-			organizationsConnect = diff(
-				value.organizations,
-				defaultValues.organizations,
-			);
-		}
+function getVoteEventChanges(value: typeof defaultValues) {
+	const previousOrganizations = defaultValues.organizations;
+	const nextOrganizations = value.organizations;
+	const links = diffLinks(defaultValues.links, value.links);
 
-		const links = diffLinks(defaultValues.links, value.links);
-		const voteEventUpdate = {
+	return {
+		links,
+		update: {
 			...changedSets(
 				defaultValues,
 				{
@@ -155,12 +145,22 @@ const voteEventFormInput = useForm({
 				},
 				voteEventFields,
 			),
-			organizations: relationUpdate(
-				organizationsConnect,
-				organizationDisconnect,
-			),
+			organizations:
+				previousOrganizations && nextOrganizations
+					? relationUpdate(
+							diff(nextOrganizations, previousOrganizations),
+							diff(previousOrganizations, nextOrganizations),
+						)
+					: undefined,
 			links: linksUpdate(links),
-		};
+		},
+	};
+}
+
+const voteEventFormInput = useForm({
+	defaultValues,
+	onSubmit: async ({ value }) => {
+		const { update: voteEventUpdate, links } = getVoteEventChanges(value);
 
 		if (hasChanges(voteEventUpdate)) {
 			await graphqlClient.mutation({
@@ -174,16 +174,7 @@ const voteEventFormInput = useForm({
 			});
 		}
 
-		await Promise.all(
-			links.updates.map(({ id, update }) =>
-				graphqlClient.mutation({
-					updateLinks: {
-						__args: { where: { id: { eq: id } }, update },
-						links: { id: true },
-					},
-				}),
-			),
-		);
+		await Promise.all(updateLinkMutations(graphqlClient, links.updates));
 
 		successToast.show({
 			kind: 'success',
@@ -248,36 +239,23 @@ const voteEventNotices = computed(() =>
 		: [],
 );
 
-async function togglePublishStatus() {
-	const { updateVoteEvents } = await graphqlClient.mutation({
-		updateVoteEvents: {
-			__args: {
-				where: {
-					id: { eq: route.params.id as string },
-				},
-				update: {
-					publish_status: {
-						set:
-							defaultValues.publish_status !== 'PUBLISHED'
-								? 'PUBLISHED'
-								: 'UNPUBLISHED',
-					},
-				},
-			},
-			voteEvents: {
-				publish_status: true,
-			},
-		},
-	});
+// publish_status is left out: saving may recompute it from validation even when nothing was edited
+const isDirty = computed(() => {
+	const { update, links } = getVoteEventChanges(
+		voteEventFormStore.value.values,
+	);
+	return (
+		hasChanges({ ...update, publish_status: undefined }) ||
+		links.updates.length > 0
+	);
+});
 
-	if (updateVoteEvents.voteEvents) {
-		successToast.show({
-			kind: 'success',
-			title: 'ข้อมูลถูกบันทึกเรียบร้อย',
-		});
-		refreshVoteEvent();
-	}
-}
+const togglePublishStatus = usePublishToggle({
+	entity: 'VoteEvent',
+	getTarget: () => voteEventData.value,
+	toast: successToast,
+	refresh: refreshVoteEvent,
+});
 </script>
 
 <template>
@@ -302,8 +280,9 @@ async function togglePublishStatus() {
 						"
 						:is-publishing-disabled="!!voteValidationResult?.errors.length"
 						:is-save-disabled="!canSubmit || isSaving"
+						:is-unchanged="!isDirty"
 						hide-unpublished-notice
-						@toggle-publish-status="togglePublishStatus"
+						@toggle-publish-status="guardSave(togglePublishStatus)"
 						@save="guardSave(voteEventFormInput.handleSubmit)"
 					>
 						<VoteEventHowToLink />

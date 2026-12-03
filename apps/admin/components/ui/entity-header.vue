@@ -12,6 +12,7 @@ const props = defineProps<{
 	originalDocumentUrl?: string;
 	isPublishingDisabled?: boolean;
 	isSaveDisabled?: boolean;
+	isUnchanged?: boolean;
 	saveLabel?: string;
 	saveIcon?: FunctionalComponent;
 	hideUnpublishedNotice?: boolean;
@@ -62,7 +63,8 @@ const save = computed(() => ({
 			<cv-button
 				:default="save.label"
 				:icon="save.icon"
-				:disabled="isSaveDisabled"
+				:disabled="isSaveDisabled || isUnchanged"
+				:title="isUnchanged ? 'No changes to save' : undefined"
 				type="submit"
 				@click="$emit('save')"
 			>

@@ -1,10 +1,9 @@
 <script lang="ts" setup>
-import {
-	enumPublishStatus,
-	type Link,
-	type Membership,
-	type Person,
-	type PersonUpdateInput,
+import type {
+	Link,
+	Membership,
+	Person,
+	PersonUpdateInput,
 } from '@politigraph/graphql/genql';
 import { PeopleDetail } from '#components';
 import type { MembershipProp } from '~/types/membership';
@@ -122,112 +121,91 @@ const personFields = [
 	'image',
 ] as const satisfies UpdateFields<PersonUpdateInput>;
 
+const getPersonChanges = (person: NonNullable<typeof peopleData.value>) => {
+	const links = diffLinks(originalLinks.value, person.links);
+
+	return {
+		links,
+		update: {
+			...changedSets(originalPerson.value, person, personFields),
+			links: linksUpdate(links),
+		},
+	};
+};
+
+const isDirty = computed(() => {
+	if (!peopleData.value) return false;
+
+	const { update, links } = getPersonChanges(peopleData.value);
+	return (
+		hasChanges(update) ||
+		links.updates.length > 0 ||
+		!!previewImage.value ||
+		editableMemberships.value.some(({ mode }) => mode)
+	);
+});
+
 const saveChanges = async () => {
 	if (!peopleData.value) return;
 
 	try {
-		try {
-			const { firstname, middlename, lastname } = peopleData.value;
+		const { firstname, middlename, lastname } = peopleData.value;
 
-			const imageUrl = await uploadImage(
-				middlename
-					? `${firstname}-${middlename}-${lastname}`
-					: `${firstname}-${lastname}`,
-				'people',
-			);
-
-			if (imageUrl) {
-				peopleData.value.image = imageUrl;
-			}
-		} catch {
-			toast.show({
-				kind: 'warning',
-				title: 'เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ',
-			});
-			return;
-		}
-
-		const links = diffLinks(originalLinks.value, peopleData.value.links);
-		const personUpdate = {
-			...changedSets(originalPerson.value, peopleData.value, personFields),
-			links: linksUpdate(links),
-		};
-
-		if (hasChanges(personUpdate)) {
-			await graphqlClient.mutation({
-				updatePeople: {
-					__args: {
-						where: { id: { eq: peopleData.value.id } },
-						update: personUpdate,
-					},
-					people: {
-						id: true,
-					},
-				},
-			});
-		}
-
-		const updateLinkPromises = links.updates.map(({ id, update }) =>
-			graphqlClient.mutation({
-				updateLinks: {
-					__args: { where: { id: { eq: id } }, update },
-					links: { id: true },
-				},
-			}),
+		const imageUrl = await uploadImage(
+			middlename
+				? `${firstname}-${middlename}-${lastname}`
+				: `${firstname}-${lastname}`,
+			'people',
 		);
 
-		await Promise.all([
-			...updateLinkPromises,
-			...buildMembershipMutations(editableMemberships.value),
-		]);
-		await refreshPeopleDetail();
-		toast.show({
-			kind: 'success',
-			title: 'ข้อมูลถูกบันทึกเรียบร้อย',
-		});
-	} catch (error) {
-		console.error('Failed to save changes:', error);
+		if (imageUrl) {
+			peopleData.value.image = imageUrl;
+		}
+	} catch {
 		toast.show({
 			kind: 'warning',
-			title: 'เกิดข้อผิดพลาดในการบันทึกข้อมูล',
-			subTitle: 'กรุณาลองใหม่อีกครั้ง',
+			title: 'เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ',
+		});
+		return;
+	}
+
+	const { update: personUpdate, links } = getPersonChanges(peopleData.value);
+
+	if (hasChanges(personUpdate)) {
+		await graphqlClient.mutation({
+			updatePeople: {
+				__args: {
+					where: { id: { eq: peopleData.value.id } },
+					update: personUpdate,
+				},
+				people: {
+					id: true,
+				},
+			},
 		});
 	}
-};
 
-const togglePublishStatus = async () => {
-	const { updatePeople } = await graphqlClient.mutation({
-		updatePeople: {
-			__args: {
-				where: {
-					id: { eq: peopleData.value?.id },
-				},
-				update: {
-					publish_status: {
-						set:
-							peopleData.value?.publish_status !== enumPublishStatus.PUBLISHED
-								? enumPublishStatus.PUBLISHED
-								: enumPublishStatus.UNPUBLISHED,
-					},
-				},
-			},
-			people: {
-				publish_status: true,
-			},
-		},
+	await Promise.all([
+		...updateLinkMutations(graphqlClient, links.updates),
+		...buildMembershipMutations(editableMemberships.value),
+	]);
+	clearImage();
+	await refreshPeopleDetail();
+	toast.show({
+		kind: 'success',
+		title: 'ข้อมูลถูกบันทึกเรียบร้อย',
 	});
-
-	if (updatePeople.people) {
-		toast.show({
-			kind: 'success',
-			title: 'ข้อมูลถูกบันทึกเรียบร้อย',
-		});
-		refreshPeopleDetail();
-	}
 };
 
 const toast = useToastNotification();
-const { isSaving, guardSave } = useSaveGuard(toast);
+const { isSaving, guardSave } = useSaveGuard(toast, () => isDirty.value);
+
+const togglePublishStatus = usePublishToggle({
+	entity: 'Person',
+	getTarget: () => peopleData.value,
+	toast,
+	refresh: refreshPeopleDetail,
+});
 
 const { data: organizationsOptions } = useOrganizationsWithPostsOptions();
 
@@ -257,7 +235,8 @@ watch(
 				:title="peopleData?.name"
 				:publish-status="peopleData?.publish_status"
 				:is-save-disabled="isSaving"
-				@toggle-publish-status="togglePublishStatus"
+				:is-unchanged="!isDirty"
+				@toggle-publish-status="guardSave(togglePublishStatus)"
 				@save="guardSave(saveChanges)"
 			/>
 		</template>

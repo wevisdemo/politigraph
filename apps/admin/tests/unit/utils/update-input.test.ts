@@ -11,7 +11,7 @@ describe('changedSets', () => {
 	const keys = ['name', 'note', 'tags', 'count'] as const;
 	const original = { name: 'a', note: null, tags: ['x', 'y'], count: 0 };
 
-	test('sends only differing keys, comparing arrays by value and null with undefined as equal', () => {
+	test("sends only differing keys, comparing arrays by value and null, undefined and '' as equal", () => {
 		expect(
 			changedSets(
 				original,
@@ -19,6 +19,7 @@ describe('changedSets', () => {
 				keys,
 			),
 		).toEqual({ name: { set: 'b' } });
+		expect(changedSets(original, { ...original, note: '' }, keys)).toEqual({});
 		expect(
 			changedSets(
 				original,

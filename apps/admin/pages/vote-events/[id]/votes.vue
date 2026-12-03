@@ -45,7 +45,7 @@ const isShowCorrectionModal = ref(false);
 const correctionKind = ref<'name' | 'affiliation'>('name');
 const isShowNotificationError = ref(false);
 const successToast = useToastNotification();
-const { isSaving, guardSave } = useSaveGuard(successToast);
+const { isSaving, guardSave } = useSaveGuard(successToast, () => isDirty.value);
 const originalVotesMap = ref<Record<string, Partial<Vote>>>({});
 const originalSummary = reactive<
 	Pick<
@@ -319,17 +319,27 @@ async function linkVotes(
 	]);
 }
 
-async function onSaveChanges() {
-	if (!voteEvent.value) return;
-
-	const summaryKeyChanges = Object.entries(originalSummary)
+const summaryKeyChanges = computed(() =>
+	Object.entries(originalSummary)
 		.filter(
 			([key, value]) =>
 				voteEvent.value &&
 				key in voteEvent.value &&
 				value !== voteEvent.value[key as keyof typeof originalSummary],
 		)
-		.map(([key]) => key as keyof typeof originalSummary);
+		.map(([key]) => key as keyof typeof originalSummary),
+);
+
+const isDirty = computed(
+	() =>
+		summaryKeyChanges.value.length > 0 ||
+		editedRows.value.size > 0 ||
+		toDeleteIds.value.size > 0 ||
+		!!voteEvent.value?.votes.some((vote) => !originalVotesMap.value[vote.id]),
+);
+
+async function onSaveChanges() {
+	if (!voteEvent.value || !isDirty.value) return;
 
 	const allVotes = voteEvent.value?.votes ?? [];
 	const existingIds = new Set(Object.keys(originalVotesMap.value));
@@ -343,12 +353,6 @@ async function onSaveChanges() {
 	const idsToDelete = [...toDeleteIds.value].filter((id) =>
 		existingIds.has(id),
 	);
-
-	if (
-		summaryKeyChanges.length + rowsToPatch.length + toDeleteIds.value.size ===
-		0
-	)
-		return;
 
 	const nextPublishStatus = voteValidationResult.value?.errors.length
 		? 'ERROR'
@@ -366,7 +370,7 @@ async function onSaveChanges() {
 				update: {
 					publish_status: { set: nextPublishStatus },
 					...Object.fromEntries(
-						summaryKeyChanges.map((key) => [
+						summaryKeyChanges.value.map((key) => [
 							key,
 							{ set: voteEvent.value![key] },
 						]),
@@ -554,32 +558,12 @@ async function onSaveChanges() {
 	});
 }
 
-async function togglePublishStatus() {
-	const { updateVoteEvents } = await graphqlClient.mutation({
-		updateVoteEvents: {
-			__args: {
-				where: {
-					id: { eq: route.params.id as string },
-				},
-				update: {
-					publish_status: {
-						set:
-							voteEvent.value?.publish_status !== 'PUBLISHED'
-								? 'PUBLISHED'
-								: 'UNPUBLISHED',
-					},
-				},
-			},
-			voteEvents: {
-				publish_status: true,
-			},
-		},
-	});
-
-	if (updateVoteEvents.voteEvents) {
-		refresh();
-	}
-}
+const togglePublishStatus = usePublishToggle({
+	entity: 'VoteEvent',
+	getTarget: () => voteEvent.value,
+	toast: successToast,
+	refresh,
+});
 
 function showRowDeleteNotification(count: number) {
 	successToast.show({
@@ -692,8 +676,9 @@ function onIssueAction({ type, ids }: { type: VoteIssueType; ids: string[] }) {
 				:original-document-url="voteEvent?.links[0]?.url"
 				:is-publishing-disabled="!!voteValidationResult?.errors.length"
 				:is-save-disabled="isSaving"
+				:is-unchanged="!isDirty"
 				hide-unpublished-notice
-				@toggle-publish-status="togglePublishStatus"
+				@toggle-publish-status="guardSave(togglePublishStatus)"
 				@save="guardSave(onSaveChanges)"
 			>
 				<VoteEventHowToLink />

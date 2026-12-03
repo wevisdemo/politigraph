@@ -320,7 +320,7 @@ const membershipOrganizationsOptions = computed(() => {
 });
 
 const toast = useToastNotification();
-const { isSaving, guardSave } = useSaveGuard(toast);
+const { isSaving, guardSave } = useSaveGuard(toast, () => isDirty.value);
 
 function getOrganizationTypePlural(type: string): string {
 	const lower = type.toLowerCase().replaceAll('_', '-');
@@ -343,6 +343,71 @@ const postFields = [
 	'end_date',
 ] as const satisfies UpdateFields<PostUpdateInput>;
 
+function getOrganizationChanges(organization: OrganizationDetail) {
+	const nextParentIds = selectedParentIds.value.filter(
+		(id) => id && id !== organization.id,
+	);
+	const nextChildIds = selectedChildIds.value.filter(
+		(id) => id && id !== organization.id,
+	);
+	const links = diffLinks(originalLinks.value, organization.links);
+
+	const activePosts = organization.posts.filter(
+		(post) => post.mode !== 'deleted',
+	);
+
+	return {
+		links,
+		update: {
+			...changedSets(
+				originalOrganization.value,
+				organization,
+				organizationFields,
+			),
+			links: linksUpdate(links),
+			parents: relationUpdate(
+				diff(nextParentIds, originalParentIds.value),
+				diff(originalParentIds.value, nextParentIds),
+			),
+			children: relationUpdate(
+				diff(nextChildIds, originalChildIds.value),
+				diff(originalChildIds.value, nextChildIds),
+			),
+		},
+		postsToCreate: activePosts.filter(
+			(post) =>
+				post.mode === 'new' ||
+				!originalPosts.value.some((orig) => orig.id === post.id),
+		),
+		postsToUpdate: activePosts.flatMap((post) => {
+			const original = originalPosts.value.find((orig) => orig.id === post.id);
+			const update = changedSets(original, post, postFields);
+			return original && hasChanges(update) ? [{ id: post.id, update }] : [];
+		}),
+		postsToDelete: originalPosts.value.filter(
+			(orig) => !activePosts.some((post) => post.id === orig.id),
+		),
+	};
+}
+
+const isDirty = computed(() => {
+	if (!organizationData.value) return false;
+
+	const changes = getOrganizationChanges(organizationData.value);
+	return (
+		hasChanges(changes.update) ||
+		changes.links.updates.length > 0 ||
+		changes.postsToCreate.length > 0 ||
+		changes.postsToUpdate.length > 0 ||
+		changes.postsToDelete.length > 0 ||
+		!!previewImage.value ||
+		editableMemberships.value.some(({ mode }) => mode) ||
+		organizationData.value.posts.some((post) =>
+			post.memberships?.some(({ mode }) => mode),
+		)
+	);
+});
+
 const saveChanges = async () => {
 	if (!organizationData.value) return;
 
@@ -363,145 +428,97 @@ const saveChanges = async () => {
 		return;
 	}
 
-	try {
-		const nextParentIds = selectedParentIds.value.filter(
-			(id) => id && id !== organizationData.value?.id,
-		);
-		const nextChildIds = selectedChildIds.value.filter(
-			(id) => id && id !== organizationData.value?.id,
-		);
+	const {
+		update: organizationUpdate,
+		links,
+		postsToCreate,
+		postsToUpdate,
+		postsToDelete,
+	} = getOrganizationChanges(organizationData.value);
 
-		const parentDisconnectIds = diff(originalParentIds.value, nextParentIds);
-		const parentConnectIds = diff(nextParentIds, originalParentIds.value);
-		const childDisconnectIds = diff(originalChildIds.value, nextChildIds);
-		const childConnectIds = diff(nextChildIds, originalChildIds.value);
+	if (hasChanges(organizationUpdate)) {
+		await graphqlClient.mutation({
+			updateOrganizations: {
+				__args: {
+					where: { id: { eq: organizationData.value.id } },
+					update: organizationUpdate,
+				},
+				organizations: { id: true },
+			},
+		});
+	}
 
-		const links = diffLinks(originalLinks.value, organizationData.value.links);
-		const organizationUpdate = {
-			...changedSets(
-				originalOrganization.value,
-				organizationData.value,
-				organizationFields,
-			),
-			links: linksUpdate(links),
-			parents: relationUpdate(parentConnectIds, parentDisconnectIds),
-			children: relationUpdate(childConnectIds, childDisconnectIds),
-		};
+	const postMembershipMutations = organizationData.value.posts
+		.filter((p) => p.mode !== 'deleted' && p.mode !== 'new' && p.memberships)
+		.flatMap((post) => {
+			const original = originalPosts.value.find((o) => o.id === post.id);
+			const { buildMembershipMutations: buildPostMembershipMutations } =
+				useMembershipMutations({
+					memberType: 'Person',
+					memberId: ref(undefined),
+					originalMemberships: ref(
+						(original?.memberships ?? []) as Partial<Membership>[],
+					),
+				});
+			return buildPostMembershipMutations(post.memberships ?? []);
+		});
 
-		if (hasChanges(organizationUpdate)) {
-			await graphqlClient.mutation({
+	await Promise.all([
+		...postsToCreate.map((post) =>
+			graphqlClient.mutation({
 				updateOrganizations: {
 					__args: {
-						where: { id: { eq: organizationData.value.id } },
-						update: organizationUpdate,
+						where: { id: { eq: organizationData.value?.id } },
+						update: {
+							posts: [
+								{
+									create: [
+										{
+											node: {
+												role: post.role,
+												start_date: post.start_date,
+												end_date: post.end_date,
+											},
+										},
+									],
+								},
+							],
+						},
 					},
 					organizations: { id: true },
 				},
-			});
-		}
-
-		const activePosts = organizationData.value.posts.filter(
-			(post) => post.mode !== 'deleted',
-		);
-		const postsToCreate = activePosts.filter(
-			(post) =>
-				post.mode === 'new' ||
-				!originalPosts.value.some((orig) => orig.id === post.id),
-		);
-		const postsToUpdate = activePosts.flatMap((post) => {
-			const original = originalPosts.value.find((orig) => orig.id === post.id);
-			const update = changedSets(original, post, postFields);
-			return original && hasChanges(update) ? [{ id: post.id, update }] : [];
-		});
-		const postsToDelete = originalPosts.value.filter(
-			(orig) => !activePosts.some((post) => post.id === orig.id),
-		);
-
-		const postMembershipMutations = organizationData.value.posts
-			.filter((p) => p.mode !== 'deleted' && p.mode !== 'new' && p.memberships)
-			.flatMap((post) => {
-				const original = originalPosts.value.find((o) => o.id === post.id);
-				const { buildMembershipMutations: buildPostMembershipMutations } =
-					useMembershipMutations({
-						memberType: 'Person',
-						memberId: ref(undefined),
-						originalMemberships: ref(
-							(original?.memberships ?? []) as Partial<Membership>[],
-						),
-					});
-				return buildPostMembershipMutations(post.memberships ?? []);
-			});
-
-		await Promise.all([
-			...postsToCreate.map((post) =>
-				graphqlClient.mutation({
-					updateOrganizations: {
-						__args: {
-							where: { id: { eq: organizationData.value?.id } },
-							update: {
-								posts: [
-									{
-										create: [
-											{
-												node: {
-													role: post.role,
-													start_date: post.start_date,
-													end_date: post.end_date,
-												},
-											},
-										],
-									},
-								],
-							},
-						},
-						organizations: { id: true },
+			}),
+		),
+		...postsToUpdate.map(({ id, update }) =>
+			graphqlClient.mutation({
+				updatePosts: {
+					__args: { where: { id: { eq: id } }, update },
+					posts: { id: true },
+				},
+			}),
+		),
+		...postsToDelete.map((post) =>
+			graphqlClient.mutation({
+				deletePosts: {
+					__args: {
+						where: { id: { eq: post.id } },
+						delete: { memberships: [{ delete: { links: [{}] } }] },
 					},
-				}),
-			),
-			...postsToUpdate.map(({ id, update }) =>
-				graphqlClient.mutation({
-					updatePosts: {
-						__args: { where: { id: { eq: id } }, update },
-						posts: { id: true },
-					},
-				}),
-			),
-			...postsToDelete.map((post) =>
-				graphqlClient.mutation({
-					deletePosts: {
-						__args: {
-							where: { id: { eq: post.id } },
-							delete: { memberships: [{ delete: { links: [{}] } }] },
-						},
-						nodesDeleted: true,
-						relationshipsDeleted: true,
-					},
-				}),
-			),
-			...links.updates.map(({ id, update }) =>
-				graphqlClient.mutation({
-					updateLinks: {
-						__args: { where: { id: { eq: id } }, update },
-						links: { id: true },
-					},
-				}),
-			),
-			...buildMembershipMutations(editableMemberships.value),
-			...postMembershipMutations,
-		]);
-		await refreshOrganizationDetail();
-		toast.show({
-			kind: 'success',
-			title: 'ข้อมูลถูกบันทึกเรียบร้อย',
-		});
-	} catch (error) {
-		console.error('Failed to save organization changes:', error);
-		toast.show({
-			kind: 'warning',
-			title: 'เกิดข้อผิดพลาดในการบันทึกข้อมูล',
-			subTitle: 'กรุณาลองใหม่อีกครั้ง',
-		});
-	}
+					nodesDeleted: true,
+					relationshipsDeleted: true,
+				},
+			}),
+		),
+		...updateLinkMutations(graphqlClient, links.updates),
+		...buildMembershipMutations(editableMemberships.value),
+		...postMembershipMutations,
+	]);
+	clearImage();
+	await refreshOrganizationDetail();
+	toast.show({
+		kind: 'success',
+		title: 'ข้อมูลถูกบันทึกเรียบร้อย',
+	});
 };
 </script>
 
@@ -520,6 +537,7 @@ const saveChanges = async () => {
 				:entity-id="route.params.id as string"
 				:title="organizationData?.name"
 				:is-save-disabled="isSaving"
+				:is-unchanged="!isDirty"
 				@save="guardSave(saveChanges)"
 			/>
 		</template>
