@@ -70,7 +70,7 @@ services:
       ZO_SYNTHETICS_ENABLED: false
 
   vector:
-    image: timberio/vector:0.62.0-alpine
+    image: timberio/vector:0.63.0-alpine
     container_name: vector
     restart: always
     network_mode: host
