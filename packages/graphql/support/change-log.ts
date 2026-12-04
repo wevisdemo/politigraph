@@ -23,7 +23,8 @@ export interface LabelPart {
 }
 
 interface ChangeLogAction {
-	at: string;
+	/** null when the log doesn't say when it happened */
+	at: string | null;
 	action: ChangeAction;
 	properties: string[];
 }
@@ -301,24 +302,27 @@ function toEntry(
 ): ChangeLogEntry {
 	const actions = Object.values(
 		Object.groupBy(changes, ({ rowId, action }) => `${rowId}:${action}`),
-	).map((group) => ({
-		at: group![0]!.at,
-		action: group![0]!.action,
-		properties: [...new Set(group!.flatMap(({ properties }) => properties))],
-	}));
+	)
+		.map((group) => ({
+			at: group![0]!.at,
+			action: group![0]!.action,
+			properties: [...new Set(group!.flatMap(({ properties }) => properties))],
+		}))
+		.sort((a, b) => b.at.localeCompare(a.at));
 
 	return {
 		id,
 		label,
 		count: new Set(changes.map(({ id }) => id)).size,
 		latestAt: latestOf(actions.map(({ at }) => at)),
-		actions: actions.sort((a, b) => b.at.localeCompare(a.at)),
+		actions,
 	};
 }
 
 /**
  * Groups node changes by type, then by node, or by vote event for votes, with the entries A-Z and the actions newest first.
- * Link changes move to their owner as an edit of `links`
+ * Link changes move to their owner as an edit of `links`. A node that no longer exists and has no logged
+ * removal gets one with an unknown time on top
  */
 function groupChanges(
 	changes: NodeChange[],
@@ -358,7 +362,17 @@ function groupChanges(
 				? found
 				: [{ name: isVote ? 'Removed votes' : entryId }];
 			const entry = toEntry(entryId, label, entryChanges!);
-			return isVote ? { ...entry, actions: [] } : entry;
+			if (isVote) return { ...entry, actions: [] };
+
+			return found || entry.actions.some(({ action }) => action === 'removed')
+				? entry
+				: {
+						...entry,
+						actions: [
+							{ at: null, action: 'removed' as const, properties: [] },
+							...entry.actions,
+						],
+					};
 		});
 
 		return {
@@ -373,7 +387,8 @@ function groupChanges(
 
 /**
  * Turns audit rows into the change log: parses each row, looks up the labels of the changed nodes
- * (and of the owners of changed links), and resolves changes known only by response ids
+ * (and of the owners of changed links), and resolves changes known only by response ids. A response id
+ * counts when its node of that type still exists, or another row changes it by id
  */
 export async function buildChangeLog(
 	schema: GraphQLSchema,
@@ -394,11 +409,15 @@ export async function buildChangeLog(
 		]),
 	);
 
+	const knownKeys = new Set(known.map(({ type, id }) => nodeKey(type, id)));
 	const changes = [
 		...known,
 		...pending.flatMap(({ candidateIds, ...change }) =>
 			candidateIds
-				.filter((id) => labels.has(nodeKey(change.type, id)))
+				.filter((id) => {
+					const key = nodeKey(change.type, id);
+					return labels.has(key) || knownKeys.has(key);
+				})
 				.map((id) => ({ ...change, id })),
 		),
 	];

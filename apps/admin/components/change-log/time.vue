@@ -1,13 +1,14 @@
 <script setup lang="ts">
 const props = defineProps<{
-	at: string;
+	at: string | null;
 }>();
 
-const date = computed(() => new Date(props.at));
+const date = computed(() => new Date(props.at ?? 0));
 </script>
 
 <template>
-	<time :datetime="at" class="flex gap-2 text-xs text-neutral-400">
+	<span v-if="!at" class="text-xs text-neutral-400">Unknown</span>
+	<time v-else :datetime="at" class="flex gap-2 text-xs text-neutral-400">
 		<span>
 			{{
 				date.toLocaleDateString('th-TH', {

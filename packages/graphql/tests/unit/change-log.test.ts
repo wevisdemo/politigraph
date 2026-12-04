@@ -103,6 +103,9 @@ test('buildChangeLog resolves created ids, groups votes by vote event and moves 
 	const groups = await buildChangeLog(
 		schema,
 		[
+			row(0, [{ field: 'createBills', args: { input: [{}] } }], {
+				nodeIds: ['b1'],
+			}),
 			row(1, [{ field: 'createPeople', args: { input: [{}] } }], {
 				nodeIds: ['p1', 'l9'],
 			}),
@@ -122,6 +125,15 @@ test('buildChangeLog resolves created ids, groups votes by vote event and moves 
 				},
 			]),
 			row(4, [{ field: 'deleteBills', args: { where: { id: { eq: 'b1' } } } }]),
+			row(5, [
+				{
+					field: 'updateBills',
+					args: {
+						where: { id: { eq: 'b2' } },
+						update: { title: { set: 't' } },
+					},
+				},
+			]),
 		],
 		async (cypher, ids) => {
 			const type = cypher.match(/MATCH \(n:`(\w+)`\)/)![1]!;
@@ -134,7 +146,7 @@ test('buildChangeLog resolves created ids, groups votes by vote event and moves 
 	);
 
 	expect(queried.sort()).toEqual([
-		'Bill:b1',
+		'Bill:b1,b2',
 		'Link:l1',
 		'Person:p1,l9',
 		'Person:p2',
@@ -178,12 +190,24 @@ test('buildChangeLog resolves created ids, groups votes by vote event and moves 
 		},
 		{
 			type: 'Bill',
-			count: 1,
+			count: 2,
 			entries: [
 				expect.objectContaining({
 					label: [{ name: 'b1' }],
 					actions: [
 						{ at: at(4).toISOString(), action: 'removed', properties: [] },
+						{ at: at(0).toISOString(), action: 'added', properties: [] },
+					],
+				}),
+				expect.objectContaining({
+					label: [{ name: 'b2' }],
+					actions: [
+						{ at: null, action: 'removed', properties: [] },
+						{
+							at: at(5).toISOString(),
+							action: 'edited',
+							properties: ['title'],
+						},
 					],
 				}),
 			],
