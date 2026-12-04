@@ -1,5 +1,6 @@
 import { db } from '@politigraph/auth/db';
 import { auditLogs } from '@politigraph/auth/schema/audit';
+import '@politigraph/config/assert-test-databases';
 import { driver } from '@politigraph/graphql/driver';
 import { beforeAll, describe, expect, mock, test } from 'bun:test';
 import { buildSchema } from 'graphql';

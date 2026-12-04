@@ -1,6 +1,7 @@
 import { makeExecutableSchema } from '@graphql-tools/schema';
 import { db } from '@politigraph/auth/db';
 import { auditLogs } from '@politigraph/auth/schema/audit';
+import '@politigraph/config/assert-test-databases';
 import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { Elysia } from 'elysia';
 import { auditLogPlugin } from '../../src/plugins/audit-log';

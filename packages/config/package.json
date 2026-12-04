@@ -11,7 +11,8 @@
 		"./postgres": "./src/postgres.ts",
 		"./neo4j": "./src/neo4j.ts",
 		"./auth": "./src/auth.ts",
-		"./server": "./src/server.ts"
+		"./server": "./src/server.ts",
+		"./assert-test-databases": "./src/assert-test-databases.ts"
 	},
 	"dependencies": {
 		"dotenv": "^17.4.2",

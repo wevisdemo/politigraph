@@ -1,4 +1,5 @@
 import { Neo4jGraphQL } from '@neo4j/graphql';
+import '@politigraph/config/assert-test-databases';
 import {
 	GraphQLError,
 	execute as graphqlExecute,

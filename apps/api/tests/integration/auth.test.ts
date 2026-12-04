@@ -1,6 +1,7 @@
 import { auth } from '@politigraph/auth/auth';
 import { db } from '@politigraph/auth/db';
 import { users } from '@politigraph/auth/schema/auth';
+import '@politigraph/config/assert-test-databases';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { getJwtToken } from '../../src/utils/auth';
 
