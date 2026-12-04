@@ -79,15 +79,14 @@ const { data: peopleData, refresh: refreshPeopleDetail } =
 				},
 			},
 		});
-		originalPerson.value = JSON.parse(JSON.stringify(people[0]));
-		originalMemberships.value = JSON.parse(
-			JSON.stringify(people[0].memberships),
-		);
+		const person = people[0] ?? throwNotFound('Person');
+		originalPerson.value = JSON.parse(JSON.stringify(person));
+		originalMemberships.value = JSON.parse(JSON.stringify(person.memberships));
 
-		originalLinks.value = JSON.parse(JSON.stringify(people[0].links));
+		originalLinks.value = JSON.parse(JSON.stringify(person.links));
 		return {
-			...people[0],
-			memberships: people[0].memberships.map(withEditablePost),
+			...person,
+			memberships: person.memberships.map(withEditablePost),
 		};
 	});
 

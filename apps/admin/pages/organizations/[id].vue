@@ -162,10 +162,7 @@ const { data: organizationData, refresh: refreshOrganizationDetail } =
 				},
 			});
 
-			const organization = organizations[0];
-			if (!organization) {
-				throw new Error('Organization not found');
-			}
+			const organization = organizations[0] ?? throwNotFound('Organization');
 
 			originalParentIds.value = organization.parents.map((parent) => parent.id);
 			originalChildIds.value = organization.children.map((child) => child.id);

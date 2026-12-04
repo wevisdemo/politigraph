@@ -144,12 +144,14 @@ const {
 		},
 	});
 
-	bills[0].events =
-		bills[0].events?.sort((a, b) =>
+	const bill = bills[0] ?? throwNotFound('Bill');
+
+	bill.events =
+		bill.events?.sort((a, b) =>
 			(a.start_date ?? '').localeCompare(b.start_date ?? ''),
 		) ?? [];
 
-	return bills[0];
+	return bill;
 });
 
 useHead({

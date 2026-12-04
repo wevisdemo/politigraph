@@ -75,7 +75,7 @@ const { data: voteEventData, refresh: refreshVoteEvent } =
 				},
 			},
 		});
-		return voteEvents[0];
+		return voteEvents[0] ?? throwNotFound('Vote event');
 	});
 
 useHead({

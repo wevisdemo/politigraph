@@ -146,6 +146,8 @@ const { data: voteEvent, refresh } = useAsyncData(
 				},
 			},
 		});
+		if (!voteEvent) return throwNotFound('Vote event');
+
 		isShowNotificationError.value = voteEvent.publish_status === 'ERROR';
 
 		originalSummary.agree_count = voteEvent.agree_count;
