@@ -15,9 +15,7 @@ export async function waitForOrganizationTable(page: Page) {
 }
 
 export async function waitForOrganizationDetail(page: Page) {
-	await expect(page.locator('h4:has-text("Organization Details")')).toBeVisible(
-		{ timeout: 10000 },
-	);
+	await expect(page.getByLabel('Name*')).toBeVisible({ timeout: 10000 });
 }
 
 export async function openAddPostModal(page: Page) {

@@ -588,6 +588,7 @@ const saveChanges = async () => {
 						@member-type-change="onMemberTypeChange"
 					/>
 					<MembershipTable
+						v-if="organizationData"
 						v-model:memberships="editableMemberships"
 						:organizations-options="membershipOrganizationsOptions"
 						member-type="Organization"

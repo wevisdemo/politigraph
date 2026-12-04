@@ -27,9 +27,11 @@ export default defineConfig({
 	retries: process.env.CI ? 1 : 0,
 	workers: process.env.CI ? 2 : 4,
 	reporter: [['list'], ['html', { open: 'never' }]],
+	// Each test boots the unbundled dev app from an empty cache, which alone can exceed the 5s default
+	expect: { timeout: 15_000 },
 	use: {
 		baseURL: `${adminOrigin}/admin`,
-		trace: 'on-first-retry',
+		trace: 'retain-on-failure',
 	},
 	projects: [
 		{

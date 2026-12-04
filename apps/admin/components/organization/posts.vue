@@ -168,7 +168,9 @@ const handleSavePost = () => {
 		current.start_date = serializeDate(modalDate.value.start);
 		current.end_date = serializeDate(modalDate.value.end);
 		current.mode = 'edited';
-		current.memberships = [...postMemberships.value];
+		if (loadedRelatedMembershipPostId.value === current.id) {
+			current.memberships = [...postMemberships.value];
+		}
 
 		const index = posts.value.findIndex((post) => post.id === current.id);
 		if (index === -1) return;
@@ -588,7 +590,14 @@ watch(
 					</div>
 
 					<template v-if="mode === 'edit' && currentPost?.mode !== 'new'">
+						<cv-data-table-skeleton
+							v-if="loadedRelatedMembershipPostId !== currentPost.id"
+							title="Memberships"
+							:rows="3"
+						/>
+
 						<cv-data-table
+							v-else
 							title="Memberships"
 							:helper-text="`มี ${activePostMemberships.length} คนหรือองค์กรที่เชื่อมกับตำแหน่งนี้`"
 							row-size="compact"
