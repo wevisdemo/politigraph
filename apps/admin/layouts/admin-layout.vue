@@ -68,6 +68,13 @@ const signout = async () => {
 					</p>
 				</cv-header-name>
 			</div>
+			<a
+				v-if="role === 'admin'"
+				href="/admin/change-log"
+				class="bx--btn bx--btn--tertiary bx--btn--sm px-3! my-auto ml-auto text-xs"
+			>
+				Change log
+			</a>
 			<cv-overflow-menu v-if="username" flip-menu>
 				<template #trigger>
 					<UserAvatar24 />

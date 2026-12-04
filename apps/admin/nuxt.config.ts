@@ -44,6 +44,7 @@ export default defineNuxtConfig({
 					'/auth/**': { proxy: `${apiUrl}/auth/**` },
 					'/graphql': { proxy: `${apiUrl}/graphql` },
 					'/upload-image': { proxy: `${apiUrl}/upload-image` },
+					'/audit-log': { proxy: `${apiUrl}/audit-log` },
 				}
 			: {},
 	runtimeConfig: {

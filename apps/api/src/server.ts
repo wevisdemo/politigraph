@@ -8,6 +8,7 @@ import { MAX_QUERY_TOKENS } from './constants/graphql';
 import { auditLogPlugin } from './plugins/audit-log';
 import { hideUnpublishedPlugin } from './plugins/hide-unpublished';
 import { usagePlugin } from './plugins/usage';
+import { changeLog } from './routes/change-log';
 import { apollo } from './routes/graphql';
 import { mcp } from './routes/mcp';
 import { playground } from './routes/playground';
@@ -73,6 +74,7 @@ const app = new Elysia()
 	.use(playground)
 	.use(mcp(origin))
 	.use(upload(origin))
+	.use(changeLog(schema))
 	.all('/auth/*', (ctx) => auth.handler(ctx.request));
 
 if (!serverConfig.isProduction) {

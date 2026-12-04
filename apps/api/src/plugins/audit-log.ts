@@ -2,6 +2,11 @@ import type { ApolloServerPlugin, BaseContext } from '@apollo/server';
 import { db } from '@politigraph/auth/db';
 import { auditLogs } from '@politigraph/auth/schema/audit';
 import {
+	idValues,
+	isObject,
+	isString,
+} from '@politigraph/graphql/input-values';
+import {
 	Kind,
 	valueFromASTUntyped,
 	type DocumentNode,
@@ -10,14 +15,6 @@ import {
 	type OperationDefinitionNode,
 	type SelectionNode,
 } from 'graphql';
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-	typeof value === 'object' && value !== null;
-
-const isString = (value: unknown): value is string => typeof value === 'string';
-
-const idValues = (value: unknown): string[] =>
-	(isObject(value) ? [value.eq, value.in].flat() : [value]).filter(isString);
 
 const collectIds = (value: unknown): string[] =>
 	Array.isArray(value)

@@ -75,3 +75,18 @@
 .bx--inline-notification {
 	max-width: 100%;
 }
+
+/* Carbon's #e0e0e0 divider, also hidden on hover and focus, vanishes on gray layers */
+.bx--content-switcher
+	.bx--content-switcher-btn:not(
+		.bx--content-switcher--selected,
+		.bx--content-switcher--selected + *
+	)::before {
+	background-color: rgb(22 22 22 / 25%);
+}
+
+/* Carbon's transition leaves the label gray on black mid-slide */
+.bx--content-switcher-btn,
+.bx--content-switcher-btn::after {
+	transition: none;
+}
