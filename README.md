@@ -1,13 +1,11 @@
 # Politigraph
 
+A civic-initiated open API for Thai political data. For data and API usage, visit the [documentations](https://politigraph.wevis.info).
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="apps/docs/src/assets/banner-white.png">
   <img alt="Politigraph" src="apps/docs/src/assets/banner-black.png">
 </picture>
-
-A civic-initiated open API for Thai political data
-
-To learn more about the data and API, visit the [documentations](https://politigraph.wevis.info/introduction)
 
 > [!WARNING]
 > We are not responsible for any misinformation or consequence of any usage on our data. These open data are collected, transformed, validated, and published by us, a civil society, to push the open API standard in Thailand. We are not the official government institution who originally own and responsible in publishing these data. Please send us any feedback or suggestion via team@wevis.info or create an issue on GitHub.
@@ -43,12 +41,14 @@ Managed with [Turborepo](https://turborepo.com/)
 
 - **/apps** : Application repository
   - **/admin** : Admin dashboard for managing Politigraph data to be built as SPA
-  - **/api** : Backend API for GraphQL, authentication, and static file (web/assets) serving
+  - **/api** : Backend API for GraphQL, authentication, MCP, and image upload
   - **/docs** : Landing page and documentations to be built as static website
 - **/packages** : Shared packages between app
   - **/auth** : Authentication and related database management
   - **/config** : Centralized environment variable validation
   - **/graphql** : Schemas and custom resolvers implementation
+- **/servers** : Deployment configurations of the app and database servers
+- **/scripts** : Utility scripts, e.g. [k6](https://k6.io/) load testing
 
 ## Routes and Deployment
 
@@ -57,10 +57,13 @@ Main routes of the final application:
 - `/` A landing page and documentation for public
 - `/admin` Admin panel for managing politigraph data (required an account)
 - `/graphql` GraphQL endpoint and playground for querying and updating data.
+- `/playground` Redirects a shared query to the GraphQL playground
 - `/mcp` MCP server for AI agents
+- `/auth` Authentication API
+- `/assets` Uploaded and static files, served by nginx
 - `/observe` OpenObserve dashboard for usage analytics and logs (required an account)
 
-https://politigraph.wevis.info will be deployed through GitHub Actions every time the repository code has updated.
+https://politigraph.wevis.info is deployed through GitHub Actions on pushes to `main`, after the tests pass. The deployment also applies the database migrations. See [the workflow](.github/workflows/app.yml) for the paths that don't trigger it.
 
 ## Set Up Local Development
 
@@ -85,9 +88,9 @@ Using Docker Compose
 docker compose up -d
 ```
 
-Neo4j API will be running at `http://localhost:7687` with web UI at `http://localhost:7474` and the data is stored in `.neo4j` folder in your project root.
+Neo4j will be running at `neo4j://localhost:7687` with web UI at `http://localhost:7474` and the data is stored in `.neo4j` folder in your project root.
 
-Postgres will be running at `http://localhost:5342` and the data will ve stored in docker volume.
+Postgres will be running at `localhost:5432` and the data will be stored in docker volume.
 
 ### Start apps' development server
 
@@ -98,11 +101,19 @@ bun i	# Install dependencies for the first time
 bun run dev
 ```
 
-Dependency packages will be built and every apps will run in dev mode in parallel. Following the console to see which app running on which port.
+Dependency packages will be built, database migrations applied, and every apps will run in dev mode in parallel. Following the console to see which app running on which port.
 
 ### Create user account (for admin access)
 
-You need to create an account first to login to the admin panel, by making a POST request to `/auth/sign-up/email` of API URL with header `Origin: http://localhost:3000` and the following body:
+Create the `admin@wevis.info` admin account with:
+
+```sh
+bun turbo seed
+```
+
+It uses `SEED_ADMIN_PASSWORD` as the password, or prints a generated one when unset.
+
+Outside production, you can also create a non-admin account by making a POST request to `/auth/sign-up/email` of API URL with header `Origin: http://localhost:3000` and the following body:
 
 ```json
 {
@@ -122,18 +133,16 @@ The project has three test levels:
 
 ### Running tests
 
-All tests require test databases. Start them with:
+Before running integration or E2E tests:
+
+1. Copy `.env.test.example` to `.env.test`, so the tests use the test databases instead of your development ones
+2. For E2E tests, set `SEED_ADMIN_PASSWORD` in `.env` and install the browser with `bun playwright install --with-deps chromium` in `apps/admin`. On NixOS, run the tests inside `nix develop` instead
 
 ```bash
-docker compose -f compose.test.yml up -d --wait
-```
-
-Then run tests:
-
-```bash
+bun run test             # All tests
 bun run test:unit        # Unit tests only
-bun run test:integration # Integration tests (requires test databases)
-bun run test:e2e         # E2E tests (requires test databases + seed)
+bun run test:integration # Integration tests
+bun run test:e2e         # E2E tests
 ```
 
 ### Test infrastructure
@@ -143,6 +152,8 @@ bun run test:e2e         # E2E tests (requires test databases + seed)
 - **Neo4j** on port `7688` (avoids conflict with dev Neo4j on 7687)
 - **Postgres** on port `5433` (avoids conflict with dev Postgres on 5432)
 
+`test:integration` and `test:e2e` recreate these containers, migrate them (E2E also seeds), and remove them after the run. To keep them up while debugging, use `bun run test:db:up` and `bun run test:db:down`.
+
 ## References
 
 ### GraphQL API authentication
@@ -151,7 +162,7 @@ GraphQL required user account for **write** permission. To make an update to Gra
 
 ### Dump production database to local
 
-To make local neo4j have up-to-dated data, we have a script to use rsync to download production database while local neo4j docker service in not running:
+To make local neo4j have up-to-dated data, we have a script to use rsync to download production database while local neo4j docker service is not running. It requires an SSH host named `politigraphdb` pointing to the database server:
 
 ```shell
 bun run db:pull
@@ -183,7 +194,7 @@ Vector routes lines into three streams:
 - **`nginx`**: JSON access log, without static asset hits under 400
 - **`elysia`**: everything else the API prints, e.g. startup, crashes, and errors
 
-`client` is the `Origin` host for browsers, or the `apollographql-client-name` header for server-side consumers, otherwise `direct`. The same events, without field details, are also sent to Plausible. To comply with PDPA, no raw IP or email is stored
+For GraphQL, `client` is the `Origin` host for browsers, or the `apollographql-client-name` header for server-side consumers, otherwise `direct`. For MCP, it is the MCP client name, falling back to the user agent. The same events, without field details and excluding GraphQL operations run through MCP, are also sent to Plausible. To comply with PDPA, no raw IP or email is stored
 
 Operation notes:
 
