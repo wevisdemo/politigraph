@@ -13,6 +13,7 @@
 		"check": "turbo check",
 		"format": "prettier --write --ignore-unknown --ignore-path .gitignore .",
 		"migrate": "turbo migrate",
+		"test": "bun run test:unit && bun run test:integration && bun run test:e2e",
 		"test:unit": "NODE_ENV=test turbo test:unit",
 		"test:db:up": "docker compose -f compose.test.yml up -d --force-recreate --wait --quiet-pull",
 		"test:db:down": "docker compose -f compose.test.yml down",
