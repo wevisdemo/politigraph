@@ -27,6 +27,22 @@ enum VoteEventType {
 	"""
 	SENATE_3
 	"""
+	สส. ลงมติพิจารณาร่างที่ สว. แก้ไข จาก SENATE_3
+	"""
+	MP_AMEND
+	"""
+	สส. ลงมติหลังร่างผ่านการพิจารณาจากสภาร่วม
+	"""
+	JOINT_COMMITEE_MP
+	"""
+	สว. ลงมติหลังร่างผ่านการพิจารณาจากสภาร่วม
+	"""
+	JOINT_COMMITEE_SENATE
+	"""
+	สส. ลงมติหลังร่างถูกยับยั้งไม่ผ่านการลงมติจาก JOINT_COMMITEE_MP หรือ JOINT_COMMITEE_SENATE
+	"""
+	MP_OVERRIDE
+	"""
 	การโหวตเลือกนายกรัฐมนตรี
 	"""
 	PM_VOTE
