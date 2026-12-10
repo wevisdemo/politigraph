@@ -2,12 +2,20 @@
 import { existsSync } from 'node:fs';
 import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
+import {
+	afterAll,
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	mock,
+	spyOn,
+	test,
+} from 'bun:test';
+import * as authUtils from '../../src/utils/auth';
 
-const mockGetJwtToken = mock(() => {});
-mock.module('../../src/utils/auth', () => ({
-	getJwtToken: mockGetJwtToken,
-}));
+// spyOn rather than mock.module: a module mock leaks into the other test files
+const mockGetJwtToken = spyOn(authUtils, 'getJwtToken');
 
 const mockTransform = mock(() => {});
 mock.module('imgkit', () => ({
@@ -22,6 +30,8 @@ const TEST_SUBDIR = '__test_cleanup';
 const UPLOAD_DIR = `uploads/${TEST_SUBDIR}`;
 
 describe('upload-image route', () => {
+	afterAll(() => mockGetJwtToken.mockRestore());
+
 	beforeEach(() => {
 		mockGetJwtToken.mockReset();
 		mockTransform.mockReset();

@@ -1,16 +1,24 @@
+import { auth } from '@politigraph/auth/auth';
 import { db } from '@politigraph/auth/db';
 import { auditLogs } from '@politigraph/auth/schema/audit';
 import '@politigraph/config/assert-test-databases';
 import { driver } from '@politigraph/graphql/driver';
-import { beforeAll, describe, expect, mock, test } from 'bun:test';
+import {
+	afterAll,
+	beforeAll,
+	describe,
+	expect,
+	spyOn,
+	test,
+	type Mock,
+} from 'bun:test';
 import { buildSchema } from 'graphql';
+import { changeLog } from '../../src/routes/change-log';
 
-const getSession = mock<() => Promise<{ user: { role: string } } | null>>();
-mock.module('@politigraph/auth/auth', () => ({
-	auth: { api: { getSession } },
-}));
-
-const { changeLog } = await import('../../src/routes/change-log');
+// spyOn rather than mock.module: a module mock leaks into the other test files
+const getSession = spyOn(auth.api, 'getSession') as unknown as Mock<
+	() => Promise<{ user: { role: string } } | null>
+>;
 
 const schema = buildSchema(
 	await Bun.file(
@@ -32,6 +40,8 @@ const get = (query: Record<string, string>) =>
 	);
 
 describe('change-log route', () => {
+	afterAll(() => getSession.mockRestore());
+
 	beforeAll(async () => {
 		await db.delete(auditLogs);
 		await driver.executeQuery(
