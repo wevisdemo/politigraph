@@ -21,8 +21,10 @@ import {
 	waitForTable,
 } from '../helpers';
 
-const saveVotes = (page: Parameters<typeof saveChanges>[0]) =>
-	saveChanges(page, { toast: 'Changes Saved' });
+const saveVotes = (
+	page: Parameters<typeof saveChanges>[0],
+	confirmDeletion = false,
+) => saveChanges(page, { toast: 'Changes Saved', confirmDeletion });
 
 test.describe('Votes Management', () => {
 	const seededVoteEventIds: string[] = [];
@@ -119,10 +121,16 @@ test.describe('Votes Management', () => {
 		await waitForTable(page);
 
 		const firstRow = getVoteRow(page, votes[0].id);
-		await firstRow.getByRole('button', { name: 'ลบ' }).click();
-		await expect(firstRow).toBeHidden();
+		const deleteButton = firstRow.getByRole('button', { name: 'ลบ' });
+		const undoButton = firstRow.getByRole('button', { name: 'เรียกคืน' });
+		await deleteButton.click();
+		await undoButton.click();
+		await expect(firstRow).not.toHaveClass(/line-through/);
+		await deleteButton.click();
+		await expect(firstRow).toHaveClass(/line-through/);
+		await expect(undoButton).toBeVisible();
 
-		await saveVotes(page);
+		await saveVotes(page, true);
 		expect(await fetchVoteCount(page, voteEventId)).toBe(1);
 	});
 
@@ -143,9 +151,7 @@ test.describe('Votes Management', () => {
 			.last();
 		await editTextInput(page, newRow, 0, '2');
 		await newRow.getByRole('button', { name: 'ลบ' }).click();
-		await expect(page.locator('table').first().locator('tbody tr')).toHaveCount(
-			1,
-		);
+		await expect(newRow.getByRole('button', { name: 'เรียกคืน' })).toBeVisible();
 
 		await saveVotes(page);
 		expect(await fetchVoteCount(page, voteEventId)).toBe(1);
@@ -253,7 +259,9 @@ test.describe('Votes Management', () => {
 		await deletedRow.getByRole('button', { name: 'ลบ' }).click();
 		await page.getByLabel('Number of votes to add').fill('2');
 		await page.getByRole('button', { name: 'Add 2 Votes' }).click();
-		const rows = page.locator('tr[data-value]:has(input[type="text"])');
+		const rows = page.locator(
+			'tr[data-value]:has(input[type="text"]:read-write)',
+		);
 		for (const [i, voterLastname] of [
 			`ก${uniqueId}`,
 			`ข${uniqueId}`,
@@ -282,10 +290,13 @@ test.describe('Votes Management', () => {
 			return route.abort();
 		});
 
-		await saveChanges(page, { toast: 'เกิดข้อผิดพลาดในการบันทึกข้อมูล' });
+		await saveChanges(page, {
+			toast: 'เกิดข้อผิดพลาดในการบันทึกข้อมูล',
+			confirmDeletion: true,
+		});
 		expect(failedRequestCount).toBeGreaterThanOrEqual(3);
 		await expect(rows).toHaveCount(2);
-		await expect(deletedRow).toBeHidden();
+		await expect(deletedRow).toHaveClass(/line-through/);
 		for (const [i, voterLastname] of [
 			`ก${uniqueId}`,
 			`ข${uniqueId}`,
@@ -296,7 +307,7 @@ test.describe('Votes Management', () => {
 		}
 
 		voterLinking = 'dropOneResponse';
-		await saveVotes(page);
+		await saveVotes(page, true);
 		expect(voterLinking).toBe('pass');
 
 		const linksOf = async () =>

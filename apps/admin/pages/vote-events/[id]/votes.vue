@@ -72,18 +72,20 @@ const selectedAffiliationIds = ref<Record<string, string>>({});
 
 const votesWithSelectedVoters = computed(
 	() =>
-		voteEvent.value?.votes.map((vote) => {
-			const voterId = getEffectiveVoterId(vote, selectedVoterIds.value);
-			const affiliationId = getEffectiveAffiliationId(
-				vote,
-				selectedAffiliationIds.value,
-			);
-			return {
-				...vote,
-				voter: voterId ? { id: voterId } : null,
-				voter_affiliation: affiliationId ? { id: affiliationId } : null,
-			};
-		}) ?? [],
+		voteEvent.value?.votes
+			.filter((vote) => !toDeleteIds.value.has(vote.id))
+			.map((vote) => {
+				const voterId = getEffectiveVoterId(vote, selectedVoterIds.value);
+				const affiliationId = getEffectiveAffiliationId(
+					vote,
+					selectedAffiliationIds.value,
+				);
+				return {
+					...vote,
+					voter: voterId ? { id: voterId } : null,
+					voter_affiliation: affiliationId ? { id: affiliationId } : null,
+				};
+			}) ?? [],
 );
 
 const voteValidationResult = computed(
@@ -340,6 +342,14 @@ const isDirty = computed(
 		!!voteEvent.value?.votes.some((vote) => !originalVotesMap.value[vote.id]),
 );
 
+const pendingDeletions = computed(() => [
+	{
+		label: 'vote',
+		count: [...toDeleteIds.value].filter((id) => originalVotesMap.value[id])
+			.length,
+	},
+]);
+
 async function onSaveChanges() {
 	if (!voteEvent.value || !isDirty.value) return;
 
@@ -567,14 +577,6 @@ const togglePublishStatus = usePublishToggle({
 	refresh,
 });
 
-function showRowDeleteNotification(count: number) {
-	successToast.show({
-		kind: 'success',
-		title: `${count} row(s) will be deleted`,
-		subTitle: `Don't save changes if you want to undo this.`,
-	});
-}
-
 function scrollToRow(id: string) {
 	document
 		.querySelector(`[data-value="${id}"]`)
@@ -679,6 +681,7 @@ function onIssueAction({ type, ids }: { type: VoteIssueType; ids: string[] }) {
 				:is-publishing-disabled="!!voteValidationResult?.errors.length"
 				:is-save-disabled="isSaving"
 				:is-unchanged="!isDirty"
+				:pending-deletions
 				hide-unpublished-notice
 				@toggle-publish-status="guardSave(togglePublishStatus)"
 				@save="guardSave(onSaveChanges)"
@@ -716,11 +719,11 @@ function onIssueAction({ type, ids }: { type: VoteIssueType; ids: string[] }) {
 					@edited="(arg) => markVoteAsEdited(...arg)"
 					@voter-selected="(arg) => selectVoter(...arg)"
 					@affiliation-selected="(arg) => selectAffiliation(...arg)"
-					@deleted="showRowDeleteNotification"
 				/>
 				<VotesSummary
 					class="sticky top-16 max-w-xs"
 					:vote-event="voteEvent ?? null"
+					:votes="votesWithSelectedVoters"
 				/>
 			</div>
 		</div>

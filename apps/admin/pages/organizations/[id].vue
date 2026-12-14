@@ -405,6 +405,40 @@ const isDirty = computed(() => {
 	);
 });
 
+const pendingDeletions = computed(() => {
+	if (!organizationData.value) return [];
+
+	const { links, postsToDelete } = getOrganizationChanges(
+		organizationData.value,
+	);
+	const postMemberships = organizationData.value.posts
+		.filter((post) => post.mode !== 'deleted' && post.memberships)
+		.flatMap((post) =>
+			getDeletedMemberships(
+				originalPosts.value.find(({ id }) => id === post.id)?.memberships ?? [],
+				post.memberships ?? [],
+			),
+		);
+
+	return [
+		{ label: 'post', count: postsToDelete.length },
+		{
+			label: 'membership',
+			count:
+				getDeletedMemberships(
+					originalMemberships.value ?? [],
+					editableMemberships.value,
+				).length +
+				postMemberships.length +
+				postsToDelete.reduce(
+					(sum, post) => sum + (post.memberships?.length ?? 0),
+					0,
+				),
+		},
+		{ label: 'link', count: links.deleteIds.length },
+	];
+});
+
 const saveChanges = async () => {
 	if (!organizationData.value) return;
 
@@ -535,6 +569,7 @@ const saveChanges = async () => {
 				:title="organizationData?.name"
 				:is-save-disabled="isSaving"
 				:is-unchanged="!isDirty"
+				:pending-deletions
 				@save="guardSave(saveChanges)"
 			/>
 		</template>
@@ -550,6 +585,7 @@ const saveChanges = async () => {
 			<div class="flex flex-col items-start gap-6 md:flex-row">
 				<div class="basis-2/4 bg-white p-4">
 					<OrganizationDetail
+						:key="originalLinks.map(({ id }) => id).join()"
 						v-model="organizationData"
 						v-model:selected-parent-ids="selectedParentIds"
 						v-model:selected-child-ids="selectedChildIds"

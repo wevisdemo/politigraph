@@ -34,3 +34,17 @@ export const withEditablePost = <T extends { post: FetchedPost | null }>(
 			}
 		: createEmptyMembershipPost(),
 });
+
+/**
+ * Finds the saved memberships that saving the edited list would delete
+ * @param original - memberships as saved
+ * @param edited - memberships being edited, where deleted ones are marked or left out
+ * @returns the saved memberships that are no longer active
+ */
+export const getDeletedMemberships = <T extends { id?: string | null }>(
+	original: T[],
+	edited: Pick<MembershipProp, 'id' | 'mode'>[],
+) =>
+	original.filter(
+		({ id }) => !edited.some((m) => m.id === id && m.mode !== 'deleted'),
+	);

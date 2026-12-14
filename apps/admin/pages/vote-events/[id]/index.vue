@@ -250,6 +250,14 @@ const isDirty = computed(() => {
 	);
 });
 
+const pendingDeletions = computed(() => [
+	{
+		label: 'link',
+		count: getVoteEventChanges(voteEventFormStore.value.values).links.deleteIds
+			.length,
+	},
+]);
+
 const togglePublishStatus = usePublishToggle({
 	entity: 'VoteEvent',
 	getTarget: () => voteEventData.value,
@@ -281,6 +289,7 @@ const togglePublishStatus = usePublishToggle({
 						:is-publishing-disabled="!!voteValidationResult?.errors.length"
 						:is-save-disabled="!canSubmit || isSaving"
 						:is-unchanged="!isDirty"
+						:pending-deletions
 						hide-unpublished-notice
 						@toggle-publish-status="guardSave(togglePublishStatus)"
 						@save="guardSave(voteEventFormInput.handleSubmit)"
@@ -448,6 +457,7 @@ const togglePublishStatus = usePublishToggle({
 							<voteEventFormInput.Field name="links">
 								<template #default="{ field }">
 									<FormLinks
+										:key="defaultValues.links.map(({ id }) => id).join()"
 										v-model:links="field.state.value"
 										@update:links="field.handleChange"
 									/>

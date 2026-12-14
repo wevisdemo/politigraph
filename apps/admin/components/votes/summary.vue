@@ -10,25 +10,23 @@ type VoteEventProp = Pick<
 	| 'disagree_count'
 	| 'novote_count'
 	| 'abstain_count'
-> & {
-	votes: Pick<Vote, 'option'>[];
-};
+>;
 
 const props = defineProps<{
 	voteEvent: VoteEventProp | null;
+	votes: Pick<Vote, 'option'>[];
 }>();
 
 const options = computed(() => [
 	...standardVoteOptions.map((option) => ({
 		option,
 		headingCountKey: voteCountKeyMap.get(option),
-		tableCount: props.voteEvent?.votes.filter((v) => v.option === option)
-			.length,
+		tableCount: props.votes.filter((v) => v.option === option).length,
 	})),
 	{
 		option: 'อื่นๆ',
 		headingCountKey: undefined,
-		tableCount: props.voteEvent?.votes.filter(
+		tableCount: props.votes.filter(
 			(v) => !standardVoteOptions.includes(v.option),
 		).length,
 	},

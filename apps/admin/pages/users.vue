@@ -377,29 +377,12 @@ const handleCreateUser = async () => {
 			<template #primary-button> Change password </template>
 			<template #secondary-button> Cancel </template>
 		</cv-modal>
-		<cv-modal
+		<UiDeleteModal
 			:visible="userToRemove !== null"
-			kind="danger"
-			auto-hide-off
-			@modal-hidden="userToRemove = null"
-			@modal-hide-request="userToRemove = null"
-			@primary-click="handleRemoveUser"
-		>
-			<template #title> Remove user </template>
-			<template #content>
-				<div class="flex flex-col gap-2">
-					<p>
-						Remove
-						<strong>{{
-							userToRemove?.name || userToRemove?.email || 'this user'
-						}}</strong>
-						permanently?
-					</p>
-					<p class="text-sm text-neutral-600">This action cannot be undone.</p>
-				</div>
-			</template>
-			<template #primary-button> Remove </template>
-			<template #secondary-button> Cancel </template>
-		</cv-modal>
+			title="Delete this user?"
+			:name="userToRemove?.name || userToRemove?.email"
+			@confirm="handleRemoveUser"
+			@cancel="userToRemove = null"
+		/>
 	</ClientOnly>
 </template>

@@ -144,6 +144,22 @@ const isDirty = computed(() => {
 	);
 });
 
+const pendingDeletions = computed(() => [
+	{
+		label: 'membership',
+		count: getDeletedMemberships(
+			originalMemberships.value ?? [],
+			editableMemberships.value,
+		).length,
+	},
+	{
+		label: 'link',
+		count: peopleData.value
+			? getPersonChanges(peopleData.value).links.deleteIds.length
+			: 0,
+	},
+]);
+
 const saveChanges = async () => {
 	if (!peopleData.value) return;
 
@@ -235,6 +251,7 @@ watch(
 				:publish-status="peopleData?.publish_status"
 				:is-save-disabled="isSaving"
 				:is-unchanged="!isDirty"
+				:pending-deletions
 				@toggle-publish-status="guardSave(togglePublishStatus)"
 				@save="guardSave(saveChanges)"
 			/>
@@ -242,6 +259,7 @@ watch(
 
 		<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
 			<PeopleDetail
+				:key="originalLinks.map(({ id }) => id).join()"
 				v-model="peopleData"
 				:preview-image="previewImage"
 				@crop="setImageBlob"

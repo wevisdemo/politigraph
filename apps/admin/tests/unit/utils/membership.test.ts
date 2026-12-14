@@ -1,5 +1,6 @@
 import {
 	createEmptyMembershipPost,
+	getDeletedMemberships,
 	withEditablePost,
 } from '~/utils/membership';
 import { describe, expect, test } from 'vitest';
@@ -24,5 +25,21 @@ describe('withEditablePost', () => {
 			id: 'm3',
 			post: { ...post, organization: createEmptyMembershipPost().organization },
 		});
+	});
+});
+
+describe('getDeletedMemberships', () => {
+	test('returns saved memberships marked deleted or left out, not unsaved ones', () => {
+		const original = [{ id: 'kept' }, { id: 'marked' }, { id: 'removed' }];
+		const edited = [
+			{ id: 'kept', mode: 'edited' as const },
+			{ id: 'marked', mode: 'deleted' as const },
+			{ id: 'unsaved', mode: 'deleted' as const },
+		];
+
+		expect(getDeletedMemberships(original, edited)).toEqual([
+			{ id: 'marked' },
+			{ id: 'removed' },
+		]);
 	});
 });

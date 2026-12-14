@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Launch16, TrashCan16 } from '@carbon/icons-vue';
+import { Launch16, TrashCan16, Undo16 } from '@carbon/icons-vue';
 import type { Link } from '@politigraph/graphql/genql';
 import { watch } from 'vue';
 
@@ -8,21 +8,21 @@ type LinkItem = Pick<Link, 'id' | 'note' | 'url'>;
 const props = defineProps<{ links: LinkItem[] }>();
 const emit = defineEmits<{ (e: 'update:links', value: LinkItem[]): void }>();
 const localLinks = ref<LinkItem[]>([...props.links]);
+const deletedIndexes = ref(new Set<number>());
 
 watch(
-	localLinks,
-	(newVal) => {
-		emit('update:links', [...newVal]);
+	[localLinks, deletedIndexes],
+	() => {
+		emit(
+			'update:links',
+			localLinks.value.filter((_, i) => !deletedIndexes.value.has(i)),
+		);
 	},
 	{ deep: true },
 );
 
 const addLink = () => {
 	localLinks.value = [...localLinks.value, { id: '', note: '', url: '' }];
-};
-
-const removeLink = (index: number) => {
-	localLinks.value = localLinks.value.filter((_, i) => i !== index);
 };
 
 const updateLink = (index: number, key: 'note' | 'url', value: string) => {
@@ -34,10 +34,23 @@ const updateLink = (index: number, key: 'note' | 'url', value: string) => {
 		v-for="(link, i) in localLinks"
 		:key="link.id || i"
 		class="flex flex-col gap-3"
+		:class="
+			deletedIndexes.has(i)
+				? 'bg-unsaved-bg line-through [&_input]:line-through'
+				: ''
+		"
 	>
 		<div class="flex flex-row items-center justify-between">
 			<h6>{{ `Link ${i + 1}` }}</h6>
-			<div class="flex flex-row items-center">
+			<cv-button
+				v-if="deletedIndexes.has(i)"
+				kind="ghost"
+				:icon="Undo16"
+				@click="deletedIndexes.delete(i)"
+			>
+				Undo
+			</cv-button>
+			<div v-else class="flex flex-row items-center">
 				<a
 					v-if="link.url"
 					:href="link.url"
@@ -50,7 +63,7 @@ const updateLink = (index: number, key: 'note' | 'url', value: string) => {
 				<cv-button
 					kind="danger--ghost"
 					:icon="TrashCan16"
-					@click="removeLink(i)"
+					@click="deletedIndexes.add(i)"
 				>
 					Delete
 				</cv-button>
@@ -59,11 +72,13 @@ const updateLink = (index: number, key: 'note' | 'url', value: string) => {
 		<cv-text-input
 			label="Notes"
 			:model-value="link.note"
+			:readonly="deletedIndexes.has(i)"
 			@update:model-value="(val: string) => updateLink(i, 'note', val)"
 		/>
 		<cv-text-input
 			label="URL"
 			:model-value="link.url"
+			:readonly="deletedIndexes.has(i)"
 			@update:model-value="(val: string) => updateLink(i, 'url', val)"
 		/>
 	</div>

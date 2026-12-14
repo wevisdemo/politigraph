@@ -1,11 +1,10 @@
 <script lang="ts" setup>
-import { Add16, Edit16, TrashCan16 } from '@carbon/icons-vue';
+import { Add16 } from '@carbon/icons-vue';
 import type { Post } from '@politigraph/graphql/genql';
 import type { PeopleOption } from '~/composables/use-people-options';
 import { useToastNotification } from '~/composables/use-toast-notification';
 import type { MembershipProp } from '~/types/membership';
 import { formatDate, parseDate, serializeDate } from '~/utils/date';
-import DeleteMembershipModal from '../membership/delete-modal.vue';
 import MembershipModal from '../membership/modal.vue';
 
 export type PostProp = Pick<Post, 'id' | 'role' | 'start_date' | 'end_date'> & {
@@ -38,13 +37,10 @@ const emit = defineEmits<{
 const graphqlClient = useGraphqlClient();
 const mode = ref<'add' | 'edit' | ''>('');
 const showPostDetails = ref(false);
-const showDeleteModal = ref(false);
+const postDeletion = useStagedDeletion(posts);
 
 const tempPost = ref<PostProp | null>(null);
 const editingPost = ref<PostProp | null>(null);
-const pendingDeletePostId = ref<string | null>(null);
-const pendingDeletePostName = ref<string | null>(null);
-const pendingDeletePostMembershipCount = ref<number>(0);
 
 const modalDate = ref<{
 	start: Date | string | null;
@@ -57,13 +53,11 @@ const modalDate = ref<{
 const loadedRelatedMembershipPostId = ref<string | null>(null);
 
 const postMemberships = ref<MembershipProp[]>([]);
+const postMembershipDeletion = useStagedDeletion(postMemberships);
 const postMembershipsMode = ref<'add' | 'edit' | null>(null);
 const showPostMembershipModal = ref(false);
-const showPostMembershipDeleteModal = ref(false);
 const tempPostMembership = ref<MembershipProp | null>(null);
 const editingPostMembership = ref<MembershipProp | null>(null);
-const pendingDeletePostMembershipId = ref<string | null>(null);
-const pendingDeletePostMembershipName = ref<string | null>(null);
 
 const currentPost = computed({
 	get: () => {
@@ -188,38 +182,6 @@ const handleCancelPost = () => {
 	showPostDetails.value = false;
 	tempPost.value = null;
 	editingPost.value = null;
-};
-
-const handleDeletePost = () => {
-	const target = posts.value?.find(
-		(post) => post.id === pendingDeletePostId.value,
-	);
-
-	if (target?.mode === 'new') {
-		posts.value =
-			posts.value?.filter((post) => post.id !== pendingDeletePostId.value) ??
-			[];
-	} else {
-		posts.value =
-			posts.value?.map((post) =>
-				post.id === pendingDeletePostId.value
-					? { ...post, mode: 'deleted' }
-					: post,
-			) ?? [];
-	}
-
-	showDeleteModal.value = false;
-};
-
-const showModalDeletePost = (
-	id: string,
-	name: string,
-	membershipCount: number,
-) => {
-	pendingDeletePostId.value = id;
-	pendingDeletePostName.value = name;
-	pendingDeletePostMembershipCount.value = membershipCount;
-	showDeleteModal.value = true;
 };
 
 const loadRelatedMemberships = async (postId: string) => {
@@ -402,32 +364,6 @@ const handleCancelPostMembership = () => {
 	editingPostMembership.value = null;
 };
 
-const handleDeletePostMembership = () => {
-	const target = postMemberships.value.find(
-		(m) => m.id === pendingDeletePostMembershipId.value,
-	);
-
-	if (target?.mode === 'new') {
-		postMemberships.value = postMemberships.value.filter(
-			(m) => m.id !== pendingDeletePostMembershipId.value,
-		);
-	} else {
-		postMemberships.value = postMemberships.value.map((m) =>
-			m.id === pendingDeletePostMembershipId.value
-				? { ...m, mode: 'deleted' }
-				: m,
-		);
-	}
-
-	showPostMembershipDeleteModal.value = false;
-};
-
-const showModalDeletePostMembership = (id: string, name: string | null) => {
-	pendingDeletePostMembershipId.value = id;
-	pendingDeletePostMembershipName.value = name;
-	showPostMembershipDeleteModal.value = true;
-};
-
 const activePostMemberships = computed(() =>
 	postMemberships.value.filter((m) => m.mode !== 'deleted'),
 );
@@ -532,28 +468,12 @@ watch(
 							</p>
 						</cv-data-table-cell>
 						<cv-data-table-cell>
-							<div class="flex gap-2">
-								<UiIconButton
-									label="แก้ไข"
-									kind="ghost"
-									:icon="Edit16"
-									class="p-0"
-									@click="handleEditPost(post)"
-								/>
-								<UiIconButton
-									label="ลบ"
-									kind="ghost"
-									:icon="TrashCan16"
-									class="p-0"
-									@click="
-										showModalDeletePost(
-											post.id,
-											post.role,
-											getEffectiveMembershipCount(post),
-										)
-									"
-								/>
-							</div>
+							<UiStagedRowActions
+								:deleted="post.mode === 'deleted'"
+								@edit="handleEditPost(post)"
+								@delete="postDeletion.markDeleted(post.id)"
+								@undo="postDeletion.undoDeleted(post.id)"
+							/>
 						</cv-data-table-cell>
 					</cv-data-table-row>
 				</template>
@@ -637,9 +557,9 @@ watch(
 							</template>
 
 							<template #data>
-								<template v-if="activePostMemberships.length">
+								<template v-if="postMemberships.length">
 									<cv-data-table-row
-										v-for="m in activePostMemberships"
+										v-for="m in postMemberships"
 										:key="m.id"
 										:class="m.mode ? '[&>td]:bg-unsaved-bg' : ''"
 									>
@@ -668,27 +588,13 @@ watch(
 											</p>
 										</cv-data-table-cell>
 										<cv-data-table-cell class="w-1/6">
-											<div class="flex gap-2">
-												<UiIconButton
-													label="แก้ไข"
-													kind="ghost"
-													:icon="Edit16"
-													class="min-h-0 p-0"
-													@click="handleEditPostMembership(m)"
-												/>
-												<UiIconButton
-													label="ลบ"
-													kind="ghost"
-													:icon="TrashCan16"
-													class="min-h-0 p-0"
-													@click="
-														showModalDeletePostMembership(
-															m.id,
-															m.member?.name ?? null,
-														)
-													"
-												/>
-											</div>
+											<UiStagedRowActions
+												:deleted="m.mode === 'deleted'"
+												compact
+												@edit="handleEditPostMembership(m)"
+												@delete="postMembershipDeletion.markDeleted(m.id)"
+												@undo="postMembershipDeletion.undoDeleted(m.id)"
+											/>
 										</cv-data-table-cell>
 									</cv-data-table-row>
 								</template>
@@ -745,46 +651,6 @@ watch(
 				(type: 'Person' | 'Organization') => emit('member-type-change', type)
 			"
 		/>
-
-		<DeleteMembershipModal
-			class="post-delete-membership-modal"
-			:visible="showPostMembershipDeleteModal"
-			:membership-name="pendingDeletePostMembershipName"
-			@update:visible="showPostMembershipDeleteModal = $event"
-			@confirm="handleDeletePostMembership"
-		/>
-
-		<cv-modal
-			class="delete-post-modal"
-			:visible="showDeleteModal"
-			kind="danger"
-			size="sm"
-			@primary-click="handleDeletePost"
-			@secondary-click="showDeleteModal = false"
-			@modal-hide-request="showDeleteModal = false"
-		>
-			<template #title> Delete Post </template>
-
-			<template #content>
-				<div class="space-y-3">
-					<p class="p-0">
-						Are you sure you want to remove a post of "{{
-							pendingDeletePostName
-						}}"?
-					</p>
-					<p class="p-0 text-sm text-[#525252]">
-						Deleting this post will also delete
-						{{ pendingDeletePostMembershipCount }} membership{{
-							pendingDeletePostMembershipCount === 1 ? '' : 's'
-						}}
-						connected to it.
-					</p>
-				</div>
-			</template>
-
-			<template #secondary-button> Cancel </template>
-			<template #primary-button> Delete </template>
-		</cv-modal>
 	</div>
 </template>
 

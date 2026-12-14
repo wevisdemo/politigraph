@@ -13,7 +13,6 @@ import {
 } from '../shared/graphql-helpers';
 import {
 	addLink,
-	confirmDeleteModal,
 	fillClassification,
 	fillOrganizationName,
 	fillPost,
@@ -182,10 +181,9 @@ test.describe('Organization Detail - Posts CRUD', () => {
 		await expect(rows).toHaveCount(1);
 
 		await rows.first().getByRole('button', { name: 'ลบ' }).click();
-		await confirmDeleteModal(page, 'delete-post-modal');
 		await expect(rows.first().locator('p.line-through').first()).toBeVisible();
 
-		await saveChanges(page);
+		await saveChanges(page, { confirmDeletion: true });
 
 		const detailAfterDelete = await fetchOrganizationDetail(page, orgId);
 		expect(detailAfterDelete.posts).toHaveLength(0);
@@ -239,7 +237,7 @@ test.describe('Organization Detail - Links', () => {
 			.getByRole('button', { name: 'Delete' })
 			.first()
 			.click();
-		await saveChanges(page);
+		await saveChanges(page, { confirmDeletion: true });
 
 		const detailAfterDelete = await fetchOrganizationDetail(page, orgId);
 		expect(detailAfterDelete.links).toHaveLength(0);
@@ -570,10 +568,12 @@ test.describe('Organization Detail - Post Membership CRUD', () => {
 		const pmRows = getPostMembershipRows(page);
 		await expect(pmRows).toHaveCount(1);
 		await pmRows.first().getByRole('button', { name: 'ลบ' }).click();
-		await confirmDeleteModal(page, 'post-delete-membership-modal');
+		await expect(
+			pmRows.first().locator('p.line-through').first(),
+		).toBeVisible();
 
 		await savePostModal(page);
-		await saveChanges(page);
+		await saveChanges(page, { confirmDeletion: true });
 
 		const detail = await fetchOrganizationDetail(page, orgId);
 		expect(

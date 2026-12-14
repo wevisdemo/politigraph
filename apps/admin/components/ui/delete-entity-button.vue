@@ -73,55 +73,34 @@ const confirm = async () => {
 			Delete
 		</cv-button>
 
-		<cv-modal
+		<UiDeleteModal
 			class="delete-entity-modal"
 			:visible="isOpen"
-			kind="danger"
-			size="sm"
-			:primary-button-disabled="!summary || isDeleting"
-			auto-hide-off
-			@primary-click="confirm"
-			@secondary-click="close"
-			@modal-hide-request="close"
+			:title="`Delete this ${ENTITY_LABEL[entity]}?`"
+			:name
+			:loading-text="summary ? undefined : 'Checking related nodes...'"
+			:deleting="isDeleting"
+			@confirm="confirm"
+			@cancel="close"
 		>
-			<template #title>Delete this {{ ENTITY_LABEL[entity] }}?</template>
-
-			<template #content>
-				<cv-inline-loading
-					v-if="!summary"
-					state="loading"
-					loading-text="Checking related nodes..."
-				/>
-				<div v-else class="flex flex-col gap-4">
-					<p class="p-0">This will permanently delete "{{ name }}".</p>
-
-					<template v-if="deletedItems.length">
-						<p class="p-0">Also deleted related nodes:</p>
-						<ul class="list-disc pl-6">
-							<li v-for="item in deletedItems" :key="item.label">
-								{{ item.count.toLocaleString() }} {{ item.label }}
-							</li>
-						</ul>
-					</template>
-
-					<template v-if="unlinkedItems.length">
-						<p class="p-0">Kept nodes but unlinked:</p>
-						<ul class="list-disc pl-6">
-							<li v-for="item in unlinkedItems" :key="item.label">
-								{{ item.count.toLocaleString() }} {{ item.label }}
-							</li>
-						</ul>
-					</template>
-
-					<p class="p-0 font-bold">This action cannot be undone.</p>
-				</div>
+			<template v-if="deletedItems.length">
+				<p class="p-0">Also deleted related nodes:</p>
+				<ul class="list-disc pl-6">
+					<li v-for="item in deletedItems" :key="item.label">
+						{{ item.count.toLocaleString() }} {{ item.label }}
+					</li>
+				</ul>
 			</template>
 
-			<template #secondary-button>Cancel</template>
-			<template #primary-button>
-				{{ isDeleting ? 'Deleting...' : 'Delete' }}
+			<template v-if="unlinkedItems.length">
+				<p class="p-0">Kept nodes but unlinked:</p>
+				<ul class="list-disc pl-6">
+					<li v-for="item in unlinkedItems" :key="item.label">
+						{{ item.count.toLocaleString() }} {{ item.label }}
+					</li>
+				</ul>
 			</template>
-		</cv-modal>
+		</UiDeleteModal>
 
 		<FeedbackToast :notification="toast.notification" @close="toast.hide" />
 	</div>

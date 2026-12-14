@@ -54,10 +54,6 @@ export function useMembershipMutations(args: {
 	};
 
 	const buildMembershipMutations = (editableMemberships: MembershipProp[]) => {
-		const deletedMemberships = editableMemberships.filter(
-			(m) => m.mode === 'deleted',
-		);
-
 		const activeMemberships = editableMemberships.filter(
 			(m) => m.mode !== 'deleted',
 		);
@@ -85,14 +81,10 @@ export function useMembershipMutations(args: {
 			args.originalMemberships.value?.find((o) => o.id === m.id),
 		);
 
-		const deleteMemberships = [
-			...deletedMemberships,
-			...(args.originalMemberships.value ?? []).filter(
-				(ol) =>
-					!activeMemberships.some((el) => el.id === ol.id) &&
-					!deletedMemberships.some((d) => d.id === ol.id),
-			),
-		];
+		const deleteMemberships = getDeletedMemberships(
+			args.originalMemberships.value ?? [],
+			editableMemberships,
+		);
 
 		return [
 			...newMemberships.map(async (membership) => {

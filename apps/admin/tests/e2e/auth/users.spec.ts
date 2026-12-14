@@ -40,7 +40,7 @@ test.describe('Users', () => {
 		await api.dispose();
 
 		await row.getByRole('button', { name: 'Remove user' }).click();
-		await modal.getByRole('button', { name: 'Remove' }).click();
+		await modal.getByRole('button', { name: 'Delete' }).click();
 		await expect(row).not.toBeVisible();
 
 		await expect(

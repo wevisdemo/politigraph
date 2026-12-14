@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { TrashCan16 } from '@carbon/icons-vue';
 import type { Vote } from '@politigraph/graphql/genql';
 import type { AffiliationOption } from '~/composables/use-affiliation-options';
 import type { PeopleOption } from '~/composables/use-people-options';
@@ -22,6 +21,7 @@ const props = defineProps<{
 	activeColumn: number | null;
 	rowClass: string;
 	isNew: boolean;
+	isDeleted: boolean;
 	isVoterCellEdited: boolean;
 	isAffiliationCellEdited: boolean;
 	isOptionCellEdited: boolean;
@@ -39,6 +39,7 @@ const emit = defineEmits<{
 	(e: 'voterSelected', rowVoterId: [string, string]): void;
 	(e: 'affiliationSelected', rowAffiliationId: [string, string]): void;
 	(e: 'deleted', id: string): void;
+	(e: 'undoDeleted', id: string): void;
 }>();
 
 const isLast = computed(() => props.index === props.total - 1);
@@ -64,6 +65,7 @@ const isAffiliationInvalid = computed(
 		<cv-data-table-cell @click="emit('startEditing', row.id, 0)">
 			<cv-text-input
 				v-model="row.vote_order"
+				:readonly="isDeleted"
 				placeholder="Enter Order No."
 				type="text"
 				style="background: transparent; border: none"
@@ -75,6 +77,7 @@ const isAffiliationInvalid = computed(
 				<cv-text-input
 					v-model="row.badge_number"
 					class="min-w-0 flex-1"
+					:readonly="isDeleted"
 					placeholder="Enter ID No."
 					type="text"
 					style="background: transparent; border: none"
@@ -194,12 +197,12 @@ const isAffiliationInvalid = computed(
 			</div>
 		</cv-data-table-cell>
 		<cv-data-table-cell align="right">
-			<UiIconButton
-				label="ลบ"
-				kind="ghost"
-				:icon="TrashCan16"
-				class="p-0"
-				@click="emit('deleted', row.id)"
+			<UiStagedRowActions
+				class="justify-end"
+				:deleted="isDeleted"
+				:editable="false"
+				@delete="emit('deleted', row.id)"
+				@undo="emit('undoDeleted', row.id)"
 			/>
 		</cv-data-table-cell>
 	</cv-data-table-row>

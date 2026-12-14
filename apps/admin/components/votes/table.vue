@@ -72,7 +72,6 @@ const activeEditingCell = defineModel<{
 const toDeleteIds = defineModel<Set<string>>('toDeleteIds', { required: true });
 
 const emit = defineEmits<{
-	(e: 'deleted', count: number): void;
 	(e: 'edited', rowColumnId: [string, EditableVoteFields]): void;
 	(e: 'voterSelected', rowVoterId: [string, string]): void;
 	(e: 'affiliationSelected', rowAffiliationId: [string, string]): void;
@@ -111,11 +110,10 @@ const filteredVotes = computed(() => {
 
 	return props.voteEvent.votes.filter(
 		(vote) =>
-			!toDeleteIds.value.has(vote.id) &&
-			(isNewRow(vote.id) ||
-				vote.voter_name_raw?.toLowerCase().includes(query) ||
-				vote.voter_affiliation_raw?.toLowerCase().includes(query) ||
-				vote.badge_number?.toString().includes(query)),
+			isNewRow(vote.id) ||
+			vote.voter_name_raw?.toLowerCase().includes(query) ||
+			vote.voter_affiliation_raw?.toLowerCase().includes(query) ||
+			vote.badge_number?.toString().includes(query),
 	);
 });
 
@@ -238,6 +236,9 @@ const isCellEdited = (rowId: string, cellId: string) =>
 	props.editedCells.has(`${rowId}-${cellId}`);
 
 const getRowClass = (id: string): string => {
+	if (toDeleteIds.value.has(id)) {
+		return '[&>td]:bg-unsaved-bg line-through [&_input]:line-through';
+	}
 	if (isNewRow(id)) {
 		return '';
 	}
@@ -251,6 +252,7 @@ const getRowClass = (id: string): string => {
 };
 
 const startEditing = (rowId: string, columnId: number) => {
+	if (toDeleteIds.value.has(rowId)) return;
 	activeEditingCell.value = { rowId, columnId };
 };
 
@@ -289,7 +291,10 @@ const addNewRows = () => {
 
 const deleteRow = (id: string) => {
 	toDeleteIds.value.add(id);
-	emit('deleted', toDeleteIds.value.size);
+};
+
+const undoDeleteRow = (id: string) => {
+	toDeleteIds.value.delete(id);
 };
 
 const downloadCSV = () => {
@@ -398,6 +403,7 @@ const downloadCSV = () => {
 					"
 					:row-class="getRowClass(row.id)"
 					:is-new="isNewRow(row.id)"
+					:is-deleted="toDeleteIds.has(row.id)"
 					:is-voter-cell-edited="isCellEdited(row.id, VOTER_CELL_KEY)"
 					:is-affiliation-cell-edited="
 						isCellEdited(row.id, AFFILIATION_CELL_KEY)
@@ -416,6 +422,7 @@ const downloadCSV = () => {
 					@voter-selected="onVoterSelected"
 					@affiliation-selected="onAffiliationSelected"
 					@deleted="deleteRow"
+					@undo-deleted="undoDeleteRow"
 				/>
 			</template>
 		</cv-data-table>

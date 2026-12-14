@@ -12,6 +12,7 @@ useHead({
 
 const { apiKey } = useAuthClient();
 const createdKey = ref('');
+const keyToDelete = ref<{ id: string; name: string | null } | null>(null);
 
 const {
 	data: apiKeys,
@@ -37,6 +38,13 @@ const Form = useForm({
 		}
 	},
 });
+
+const deleteKey = async () => {
+	if (!keyToDelete.value) return;
+	await apiKey.delete({ keyId: keyToDelete.value.id });
+	keyToDelete.value = null;
+	refresh();
+};
 </script>
 
 <template>
@@ -70,14 +78,7 @@ const Form = useForm({
 									kind="danger--ghost"
 									tip-position="left"
 									:icon="TrashCan16"
-									@click="
-										async () => {
-											await apiKey.delete({
-												keyId: key.id,
-											});
-											refresh();
-										}
-									"
+									@click="keyToDelete = key"
 								/>
 							</cv-data-table-cell>
 						</cv-data-table-row>
@@ -132,6 +133,14 @@ const Form = useForm({
 				</template>
 				<template #primary-button> OK </template>
 			</cv-modal>
+			<UiDeleteModal
+				class="delete-api-key-modal"
+				:visible="keyToDelete !== null"
+				title="Delete this API key?"
+				:name="keyToDelete?.name"
+				@confirm="deleteKey"
+				@cancel="keyToDelete = null"
+			/>
 		</ClientOnly>
 	</div>
 </template>

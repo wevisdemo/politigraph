@@ -13,7 +13,6 @@ import {
 } from '../shared/graphql-helpers';
 import {
 	cancelMembershipModal,
-	confirmDeleteModal,
 	fillClassification,
 	fillOrganizationName,
 	fillPost,
@@ -210,12 +209,11 @@ describeMembership(
 			await expect(rows).toHaveCount(1);
 
 			await rows.first().getByRole('button', { name: 'ลบ' }).click();
-			await confirmDeleteModal(page, 'delete-membership-modal');
 			await expect(
 				rows.first().locator('p.line-through').first(),
 			).toBeVisible();
 
-			await saveChanges(page);
+			await saveChanges(page, { confirmDeletion: true });
 
 			await page.goto(`/people/${personId}`);
 			await waitForMembershipTable(page);

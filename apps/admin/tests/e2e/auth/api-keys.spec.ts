@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
+import { confirmDeleteModal } from '../shared/ui-helpers';
 
 const PROBE_MUTATION = `mutation { deletePeople(where: { id: { eq: "api-key-probe" } }) { nodesDeleted } }`;
 
@@ -41,6 +42,7 @@ test.describe('API Keys', () => {
 			.locator('xpath=ancestor::tr')
 			.getByRole('button', { name: 'Delete' })
 			.click();
+		await confirmDeleteModal(page, 'delete-api-key-modal');
 
 		await expect(createdCell).not.toBeVisible();
 

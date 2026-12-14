@@ -1,15 +1,9 @@
 <script lang="ts" setup>
-import {
-	Add16,
-	CheckmarkFilled16,
-	Edit16,
-	TrashCan16,
-} from '@carbon/icons-vue';
+import { Add16, CheckmarkFilled16 } from '@carbon/icons-vue';
 import { enumOrganizationType } from '@politigraph/graphql/genql';
 import type { OrganizationWithPostsOption } from '~/composables/use-organizations-with-posts-options';
 import type { MembershipProp } from '~/types/membership';
 import { formatDate } from '~/utils/date';
-import DeleteMembershipModal from './delete-modal.vue';
 import MembershipModal from './modal.vue';
 
 defineProps<{
@@ -20,13 +14,11 @@ defineProps<{
 const memberships = defineModel<MembershipProp[] | null>('memberships');
 const mode = ref<'add' | 'edit' | null>(null);
 const showMembershipDetails = ref(false);
-const showDeleteModal = ref(false);
 const genId = () => crypto.randomUUID();
+const { markDeleted, undoDeleted } = useStagedDeletion(memberships);
 
 const tempMembership = ref<MembershipProp | null>(null);
 const editingMembership = ref<MembershipProp | null>(null);
-const pendingDeleteMembershipId = ref<string | null>(null);
-const pendingDeleteMembershipName = ref<string | null>(null);
 
 const currentMembership = computed(() => {
 	if (mode.value === 'add' && tempMembership.value) {
@@ -115,34 +107,6 @@ const handleSaveMembership = (dates: {
 const handleCancelMembership = () => {
 	tempMembership.value = null;
 	editingMembership.value = null;
-};
-
-const handleDeleteMembership = () => {
-	const target = memberships.value?.find(
-		(m) => m.id === pendingDeleteMembershipId.value,
-	);
-
-	if (target?.mode === 'new') {
-		memberships.value =
-			memberships.value?.filter(
-				(m) => m.id !== pendingDeleteMembershipId.value,
-			) ?? [];
-	} else {
-		memberships.value =
-			memberships.value?.map((m) =>
-				m.id === pendingDeleteMembershipId.value
-					? { ...m, mode: 'deleted' }
-					: m,
-			) ?? [];
-	}
-
-	showDeleteModal.value = false;
-};
-
-const showModalDeleteMembership = (id: string, name: string | undefined) => {
-	pendingDeleteMembershipId.value = id;
-	pendingDeleteMembershipName.value = name ?? null;
-	showDeleteModal.value = true;
 };
 </script>
 
@@ -234,23 +198,12 @@ const showModalDeleteMembership = (id: string, name: string | undefined) => {
 							</p>
 						</cv-data-table-cell>
 						<cv-data-table-cell>
-							<div class="flex gap-2">
-								<UiIconButton
-									label="แก้ไข"
-									kind="ghost"
-									:icon="Edit16"
-									class="p-0"
-									@click="handleEditMembership(m)"
-								/><UiIconButton
-									label="ลบ"
-									kind="ghost"
-									:icon="TrashCan16"
-									class="p-0"
-									@click="
-										showModalDeleteMembership(m.id, m.post?.organization?.name)
-									"
-								/>
-							</div>
+							<UiStagedRowActions
+								:deleted="m.mode === 'deleted'"
+								@edit="handleEditMembership(m)"
+								@delete="markDeleted(m.id)"
+								@undo="undoDeleted(m.id)"
+							/>
 						</cv-data-table-cell>
 					</cv-data-table-row>
 				</template>
@@ -273,13 +226,6 @@ const showModalDeleteMembership = (id: string, name: string | undefined) => {
 			@update:visible="showMembershipDetails = false"
 			@save="handleSaveMembership"
 			@cancel="handleCancelMembership"
-		/>
-
-		<DeleteMembershipModal
-			:visible="showDeleteModal"
-			:membership-name="pendingDeleteMembershipName"
-			@update:visible="showDeleteModal = $event"
-			@confirm="handleDeleteMembership"
 		/>
 	</div>
 </template>

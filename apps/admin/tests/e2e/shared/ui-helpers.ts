@@ -41,7 +41,7 @@ export async function addLink(page: Page, note: string, url: string) {
 
 export async function saveChanges(
 	page: Page,
-	{ button = 'Save Changes', toast = 'เรียบร้อย' } = {},
+	{ button = 'Save Changes', toast = 'เรียบร้อย', confirmDeletion = false } = {},
 ) {
 	const mutation = page.waitForResponse(
 		(response) =>
@@ -49,6 +49,7 @@ export async function saveChanges(
 			!!response.request().postData()?.includes('mutation'),
 	);
 	await page.getByRole('button', { name: button }).click();
+	if (confirmDeletion) await confirmDeleteModal(page, 'save-deletion-modal');
 	await mutation;
 	await expect(
 		page.locator('[role="alert"].bx--toast-notification'),

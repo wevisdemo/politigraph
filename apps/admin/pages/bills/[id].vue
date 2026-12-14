@@ -293,6 +293,10 @@ const isDirty = computed(() => {
 	);
 });
 
+const pendingDeletions = computed(() => [
+	{ label: 'link', count: getBillChanges().links.deleteIds.length },
+]);
+
 async function handleSave() {
 	const { update: billUpdate, links } = getBillChanges();
 
@@ -478,6 +482,7 @@ const { data: organizationList } = await useAsyncData(
 				:title="billData?.title"
 				:is-save-disabled="isSaving"
 				:is-unchanged="!isDirty"
+				:pending-deletions
 				@save="guardSave(handleSave)"
 			/>
 		</template>
@@ -493,6 +498,7 @@ const { data: organizationList } = await useAsyncData(
 			<div class="flex flex-col items-start gap-6 md:flex-row">
 				<div class="flex-1 bg-white p-4">
 					<BillsDetail
+						:key="billData?.links?.map(({ id }) => id).join()"
 						:form="form"
 						:bill-data="billData ?? null"
 						:people-list="peopleList ?? null"
