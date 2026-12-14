@@ -92,7 +92,7 @@ const inputClass =
 					:key="name"
 					:value="name"
 				>
-					{{ name }}
+					{{ t.builderOps[name] ?? name }}
 				</option>
 			</select>
 			<button
