@@ -687,7 +687,7 @@ function onIssueAction({ type, ids }: { type: VoteIssueType; ids: string[] }) {
 			</UiEntityHeader>
 		</template>
 
-		<div class="relative mt-4 flex flex-col gap-4">
+		<div class="relative mt-4 flex flex-col gap-4 pb-14">
 			<VotesErrorNotifications
 				v-if="voteEvent && voteValidationResult"
 				:vote-event-id="voteEvent.id"
@@ -733,7 +733,7 @@ function onIssueAction({ type, ids }: { type: VoteIssueType; ids: string[] }) {
 
 	<cv-button
 		v-if="scrollY > windowHeight"
-		class="fixed bottom-8 left-1/2 z-10 -translate-x-1/2"
+		class="fixed bottom-4 left-1/2 z-10 -translate-x-1/2"
 		:icon="ArrowUp16"
 		@click="scrollY = 0"
 	>
