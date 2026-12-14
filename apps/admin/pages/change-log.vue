@@ -127,7 +127,7 @@ const sortedGroups = computed(() => {
 <template>
 	<div class="mx-auto flex w-full max-w-7xl flex-col gap-6">
 		<div class="flex flex-wrap items-start justify-between gap-6">
-			<h1 class="text-4xl">Change Log</h1>
+			<h1 class="text-4xl font-normal">Change Log</h1>
 			<div class="flex flex-wrap items-end gap-4 bg-neutral-200 p-4">
 				<cv-multi-select
 					v-if="users"
@@ -157,7 +157,9 @@ const sortedGroups = computed(() => {
 						:aria-selected="activePresetDays === days"
 						@click="dateRange = presetRange(days)"
 					>
-						<span class="bx--content-switcher__label">{{ label }}</span>
+						<span class="bx--content-switcher__label mt-1 overflow-visible">{{
+							label
+						}}</span>
 					</button>
 				</div>
 				<cv-date-picker
@@ -183,9 +185,9 @@ const sortedGroups = computed(() => {
 			:columns="2"
 		/>
 		<template v-else>
-			<p class="font-semibold">
-				{{ total.toLocaleString() }} nodes changed by the selected accounts
-				during the selected period.
+			<p>
+				<span class="font-semibold">{{ total.toLocaleString() }} nodes</span>
+				changed by the selected accounts during the selected period.
 			</p>
 			<div class="bg-white">
 				<div class="flex bg-neutral-200 text-sm font-semibold">
@@ -231,7 +233,10 @@ const sortedGroups = computed(() => {
 					</summary>
 					<template v-if="group.type === 'Vote'">
 						<div
-							v-for="entry in group.entries"
+							v-for="entry in group.entries.toSorted(
+								(a, b) =>
+									dayjs(b.latestAt).valueOf() - dayjs(a.latestAt).valueOf(),
+							)"
 							:key="entry.id"
 							class="ml-11 flex items-center gap-2 border-t border-neutral-200 py-3 pr-4 text-sm"
 						>
