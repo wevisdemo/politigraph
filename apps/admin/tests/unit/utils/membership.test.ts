@@ -1,6 +1,9 @@
 import {
 	createEmptyMembershipPost,
+	getCreatePostOption,
 	getDeletedMemberships,
+	getNewPostRole,
+	isNewPostId,
 	withEditablePost,
 } from '~/utils/membership';
 import { describe, expect, test } from 'vitest';
@@ -41,5 +44,23 @@ describe('getDeletedMemberships', () => {
 			{ id: 'marked' },
 			{ id: 'removed' },
 		]);
+	});
+});
+
+describe('getCreatePostOption', () => {
+	const leader = { label: 'หัวหน้าพรรค', value: 'p1' };
+
+	test('offers to create a typed role only when no post has that exact name', () => {
+		expect(getCreatePostOption([leader], ' ')).toBeNull();
+		expect(getCreatePostOption([leader], ' หัวหน้าพรรค ')).toBeNull();
+
+		const created = getCreatePostOption([leader], ' หัวหน้า ');
+		expect(created).toEqual({
+			label: ' หัวหน้า ',
+			value: 'new-post:หัวหน้า',
+		});
+		expect(isNewPostId(created!.value)).toBe(true);
+		expect(getNewPostRole(created!.value)).toBe('หัวหน้า');
+		expect(isNewPostId(leader.value)).toBe(false);
 	});
 });

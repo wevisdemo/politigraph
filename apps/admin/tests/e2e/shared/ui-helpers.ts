@@ -133,6 +133,16 @@ export function fillPost(page: Page, role: string) {
 	return pickComboBoxOption(page, 2, role, role);
 }
 
+export async function fillNewPost(page: Page, role: string) {
+	const field = page.locator(`${MEMBERSHIP_MODAL} .bx--combo-box`).nth(2);
+	await field.locator('input[role="combobox"]').fill(role);
+	await expect(field).toHaveClass(/post-combo-box--creating/);
+	await field
+		.locator('.bx--list-box__menu-item:last-child')
+		.filter({ hasText: role })
+		.click();
+}
+
 export async function setMembershipDate(
 	page: Page,
 	date: string,

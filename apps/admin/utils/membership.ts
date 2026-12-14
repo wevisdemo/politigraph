@@ -35,6 +35,32 @@ export const withEditablePost = <T extends { post: FetchedPost | null }>(
 		: createEmptyMembershipPost(),
 });
 
+const NEW_POST_ID_PREFIX = 'new-post:';
+
+export const isNewPostId = (id: string) => id.startsWith(NEW_POST_ID_PREFIX);
+
+export const getNewPostRole = (id: string) =>
+	id.slice(NEW_POST_ID_PREFIX.length);
+
+type PostOption = { label: string; value: string };
+
+/**
+ * Makes an option to create the typed role as a new post, unless a post already has that exact name
+ * @param posts - saved posts and the new posts picked before saving
+ * @param typedRole - text typed in the post field
+ * @returns the option labelled with the typed text, or null
+ */
+export const getCreatePostOption = (
+	posts: PostOption[],
+	typedRole: string,
+): PostOption | null => {
+	const role = typedRole.trim();
+
+	return !role || posts.some(({ label }) => label.trim() === role)
+		? null
+		: { label: typedRole, value: `${NEW_POST_ID_PREFIX}${role}` };
+};
+
 /**
  * Finds the saved memberships that saving the edited list would delete
  * @param original - memberships as saved

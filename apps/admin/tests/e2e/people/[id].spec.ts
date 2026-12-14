@@ -14,6 +14,7 @@ import {
 import {
 	cancelMembershipModal,
 	fillClassification,
+	fillNewPost,
 	fillOrganizationName,
 	fillPost,
 	genId,
@@ -123,6 +124,9 @@ describeMembership(
 			);
 			await fillOrganizationName(page, orgName);
 			await fillPost(page, postRole);
+			await expect(
+				page.locator(`${MEMBERSHIP_MODAL} .bx--btn--primary`),
+			).toBeDisabled();
 			await setMembershipDate(page, '2024-01-15');
 			await saveMembershipModal(page);
 
@@ -145,6 +149,57 @@ describeMembership(
 			await expect(persistedRows).toHaveCount(1);
 			await expect(persistedRows.first()).toContainText(orgName);
 			await expect(persistedRows.first()).not.toHaveClass(/bg-unsaved-bg/);
+		});
+
+		test('add memberships to a new post typed in the post field', async ({
+			page,
+		}) => {
+			const { orgId, orgName, personId } = ids();
+			const newRole = `NewPost${genId(test.info().workerIndex)}`;
+			await page.goto(`/people/${personId}`);
+
+			for (const [pickPost, date] of [
+				[fillNewPost, '2024-01-15'],
+				[fillPost, '2025-01-15'],
+			] as const) {
+				await openAddMembershipModal(page);
+				await fillClassification(
+					page,
+					ORGANIZATION_CLASSIFICATIONS.POLITICAL_PARTY,
+				);
+				await fillOrganizationName(page, orgName);
+				await pickPost(page, newRole);
+				await expect(
+					page.locator(`${MEMBERSHIP_MODAL} input[role="combobox"]`).nth(2),
+				).toHaveValue(newRole);
+				await setMembershipDate(page, date);
+				await saveMembershipModal(page);
+			}
+
+			await expect(getMembershipRows(page)).toHaveCount(2);
+			await saveChanges(page);
+
+			const { posts } = await gql(
+				page,
+				`query ($role: String!) {
+					posts(where: { role: { eq: $role } }) {
+						id organization { id } memberships { id }
+					}
+				}`,
+				{ role: newRole },
+			);
+			seededMembershipIds.push(
+				...posts.flatMap((p: { memberships: { id: string }[] }) =>
+					p.memberships.map(({ id }) => id),
+				),
+			);
+			await Promise.all(
+				posts.map(({ id }: { id: string }) => deleteTestPost(page, id)),
+			);
+
+			expect(posts).toHaveLength(1);
+			expect(posts[0].organization.id).toBe(orgId);
+			expect(posts[0].memberships).toHaveLength(2);
 		});
 
 		test('edit membership then persist via Save Changes', async ({ page }) => {

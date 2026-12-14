@@ -5,11 +5,13 @@ export type OrganizationWithPostsOption = {
 	posts: Array<{ label: string; value: string }>;
 };
 
+export const ORGANIZATIONS_WITH_POSTS_KEY = 'organizations-with-posts';
+
 export function useOrganizationsWithPostsOptions() {
 	const graphqlClient = useGraphqlClient();
 
 	return useAsyncData(
-		'organizations-with-posts',
+		ORGANIZATIONS_WITH_POSTS_KEY,
 		async () => {
 			const { organizations } = await graphqlClient.query({
 				organizations: {

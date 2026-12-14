@@ -86,66 +86,147 @@ export function useMembershipMutations(args: {
 			editableMemberships,
 		);
 
-		return [
-			...newMemberships.map(async (membership) => {
-				const { createMemberships } = await graphqlClient.mutation({
-					createMemberships: {
-						__args: {
-							input: [
-								{
-									label: membership.label,
-									...(membership.label === RepresentativeLabel.District
-										? {
-												district_number: membership.district_number,
-												province: membership.province,
-											}
-										: membership.label === RepresentativeLabel.Partylist
-											? { list_number: membership.list_number }
-											: {}),
-									start_date: membership.start_date,
-									end_date: membership.end_date,
-									links: {
-										create: membership.links.map(({ note, url }) => ({
-											node: { note, url },
-										})),
-									},
+		const deleteMembershipsById = (ids: string[]) =>
+			graphqlClient.mutation({
+				deleteMemberships: {
+					__args: {
+						where: { id: { in: ids } },
+						delete: { links: [{}] },
+					},
+					nodesDeleted: true,
+				},
+			});
+
+		const createMembership = async (membership: MembershipProp) => {
+			const { createMemberships } = await graphqlClient.mutation({
+				createMemberships: {
+					__args: {
+						input: [
+							{
+								label: membership.label,
+								...(membership.label === RepresentativeLabel.District
+									? {
+											district_number: membership.district_number,
+											province: membership.province,
+										}
+									: membership.label === RepresentativeLabel.Partylist
+										? { list_number: membership.list_number }
+										: {}),
+								start_date: membership.start_date,
+								end_date: membership.end_date,
+								links: {
+									create: membership.links.map(({ note, url }) => ({
+										node: { note, url },
+									})),
 								},
-							],
+							},
+						],
+					},
+					memberships: { id: true },
+				},
+			});
+			const membershipId = createMemberships.memberships[0]!.id;
+			const member = membership.member?.id
+				? {
+						type: membership.memberType || 'Person',
+						id: membership.member.id,
+					}
+				: { type: args.memberType, id: args.memberId.value };
+
+			try {
+				await Promise.all([
+					relinkMembership('connect', member.type, member.id, membershipId),
+					isNewPostId(membership.post.id)
+						? undefined
+						: relinkMembership(
+								'connect',
+								'Post',
+								membership.post.id,
+								membershipId,
+							),
+				]);
+			} catch (error) {
+				await deleteMembershipsById([membershipId]);
+				throw error;
+			}
+
+			return membershipId;
+		};
+
+		const createdMembershipIds = new Map(
+			newMemberships.map((membership) => [
+				membership.id,
+				createMembership(membership),
+			]),
+		);
+
+		const createPost = async (
+			{ organization, role }: MembershipProp['post'],
+			memberships: MembershipProp[],
+		) => {
+			const newIds = await Promise.all(
+				memberships.flatMap(({ id }) => createdMembershipIds.get(id) ?? []),
+			);
+			const ids = [
+				...newIds,
+				...memberships
+					.filter(({ id }) => !createdMembershipIds.has(id))
+					.map(({ id }) => id),
+			];
+
+			try {
+				await graphqlClient.mutation({
+					updateOrganizations: {
+						__args: {
+							where: { id: { eq: organization.id } },
+							update: {
+								posts: [
+									{
+										create: [
+											{
+												node: {
+													role,
+													memberships: {
+														connect: [{ where: { node: { id: { in: ids } } } }],
+													},
+												},
+											},
+										],
+									},
+								],
+							},
 						},
-						memberships: { id: true },
+						info: { nodesCreated: true },
 					},
 				});
-				const membershipId = createMemberships.memberships[0]!.id;
-				const member = membership.member?.id
-					? {
-							type: membership.memberType || 'Person',
-							id: membership.member.id,
-						}
-					: { type: args.memberType, id: args.memberId.value };
+			} catch (error) {
+				if (newIds.length) await deleteMembershipsById(newIds);
+				throw error;
+			}
 
-				try {
-					await Promise.all([
-						relinkMembership('connect', member.type, member.id, membershipId),
-						relinkMembership(
-							'connect',
-							'Post',
-							membership.post.id,
-							membershipId,
-						),
-					]);
-				} catch (error) {
-					await graphqlClient.mutation({
-						deleteMemberships: {
-							__args: {
-								where: { id: { eq: membershipId } },
-								delete: { links: [{}] },
-							},
-							nodesDeleted: true,
-						},
-					});
-					throw error;
-				}
-			}),
+			await refreshNuxtData(ORGANIZATIONS_WITH_POSTS_KEY);
+		};
+
+		const toNewPostKey = ({ post }: MembershipProp) =>
+			`${post.organization.id}:${post.id}`;
+		const newPostMemberships = changedMemberships.filter(({ post }) =>
+			isNewPostId(post.id),
+		);
+		const createdPosts = new Map(
+			[
+				...new Map(newPostMemberships.map((m) => [toNewPostKey(m), m.post])),
+			].map(([key, post]) => [
+				key,
+				createPost(
+					post,
+					newPostMemberships.filter((m) => toNewPostKey(m) === key),
+				),
+			]),
+		);
+
+		return [
+			...createdMembershipIds.values(),
+			...createdPosts.values(),
 
 			...deleteMemberships.map((membership) =>
 				graphqlClient.mutation({
@@ -218,11 +299,14 @@ export function useMembershipMutations(args: {
 						: []),
 					...(postChanged
 						? [
-								relinkMembership(
-									'connect',
-									'Post',
-									currentPostId,
-									membership.id,
+								(
+									createdPosts.get(toNewPostKey(membership)) ??
+									relinkMembership(
+										'connect',
+										'Post',
+										currentPostId,
+										membership.id,
+									)
 								).then(() =>
 									relinkMembership(
 										'disconnect',

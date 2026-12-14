@@ -221,6 +221,11 @@ const handleCancelMembership = () => {
 			:mode="mode"
 			:membership="currentMembership"
 			:organizations-options="organizationsOptions"
+			:picked-posts="
+				(memberships ?? [])
+					.filter(({ mode }) => mode !== 'deleted')
+					.map(({ post }) => post)
+			"
 			:disabled="isMembershipAddDisabled"
 			:member-type="memberType"
 			@update:visible="showMembershipDetails = false"

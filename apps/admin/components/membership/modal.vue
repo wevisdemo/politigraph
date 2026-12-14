@@ -23,8 +23,10 @@ const props = withDefaults(
 		fixedPost?: FixedPost | null;
 		peopleOptions?: PeopleOption[] | null;
 		organizationOptions?: Array<{ label: string; value: string }> | null;
+		pickedPosts?: MembershipProp['post'][];
 	}>(),
 	{
+		pickedPosts: () => [],
 		variant: 'member-fixed',
 		organizationsOptions: null,
 		fixedPost: null,
@@ -86,7 +88,7 @@ const getPostOptionsForOrg = (orgId: string) => {
 };
 
 const dateFields = [
-	{ key: 'start' as const, label: 'Start' },
+	{ key: 'start' as const, label: 'Start*' },
 	{ key: 'end' as const, label: 'End' },
 ];
 
@@ -110,8 +112,10 @@ const handleCancel = () => {
 	emit('update:visible', false);
 };
 
+const isSaveDisabled = computed(() => props.disabled || !modalDate.value.start);
+
 const handleSave = () => {
-	if (props.disabled) return;
+	if (isSaveDisabled.value) return;
 	emit('save', { ...modalDate.value });
 	emit('update:visible', false);
 };
@@ -138,14 +142,53 @@ const handleOrgNameChange = (selectedValue: string) => {
 	props.membership.post.organization.name = selected?.label ?? '';
 };
 
+const typedRole = ref('');
+
+watch(
+	() => [props.membership, props.membership?.post.organization.id],
+	() => {
+		typedRole.value = '';
+	},
+);
+
+const existingPostOptions = computed(() => {
+	const post = props.membership?.post;
+	if (!post) return [];
+
+	const newPostIds = [
+		...new Set(
+			[...props.pickedPosts, post]
+				.filter(
+					({ id, organization }) =>
+						isNewPostId(id) && organization.id === post.organization.id,
+				)
+				.map(({ id }) => id),
+		),
+	];
+
+	return [
+		...getPostOptionsForOrg(post.organization.id),
+		...newPostIds.map((id) => ({ label: getNewPostRole(id), value: id })),
+	];
+});
+
+const createPostOption = computed(() =>
+	getCreatePostOption(existingPostOptions.value, typedRole.value),
+);
+
+const postOptions = computed(() => [
+	...existingPostOptions.value,
+	...(createPostOption.value ? [createPostOption.value] : []),
+]);
+
 const handleRoleInput = (selectedValue: string) => {
 	if (!props.membership) return;
 
-	const options = getPostOptionsForOrg(props.membership.post.organization.id);
-	const selected = options.find((opt) => opt.value === selectedValue);
-
-	props.membership.post.id = selected?.value ?? '';
-	props.membership.post.role = selected?.label ?? '';
+	props.membership.post.id = selectedValue ?? '';
+	props.membership.post.role = isNewPostId(props.membership.post.id)
+		? getNewPostRole(props.membership.post.id)
+		: (postOptions.value.find((opt) => opt.value === selectedValue)?.label ??
+			'');
 };
 
 const resolvedClassification = computed(() =>
@@ -206,7 +249,7 @@ const handleOrgMemberChange = (selectedValue: string) => {
 		class="membership-modal"
 		:visible="visible"
 		auto-hide-off
-		:primary-button-disabled="disabled"
+		:primary-button-disabled="isSaveDisabled"
 		size="md"
 		@modal-hide-request="handleCancel"
 		@primary-click="handleSave"
@@ -315,13 +358,15 @@ const handleOrgMemberChange = (selectedValue: string) => {
 							<cv-combo-box
 								:key="membership.post.organization.id"
 								v-model="membership.post.id"
-								:options="getPostOptionsForOrg(membership.post.organization.id)"
+								:class="{ 'post-combo-box--creating': createPostOption }"
+								:options="postOptions"
 								title="Post*"
 								:disabled="!membership.post.organization.id"
 								item-value-key="value"
 								item-text-key="label"
 								auto-filter
 								auto-highlight
+								@filter="(text?: string) => (typedRole = text ?? '')"
 								@change="(event: string) => handleRoleInput(event)"
 							/>
 						</div>
@@ -439,6 +484,15 @@ const handleOrgMemberChange = (selectedValue: string) => {
 
 :deep(.membership-datepicker .bx--date-picker__input) {
 	width: 100% !important;
+}
+
+:deep(
+	.post-combo-box--creating
+		.bx--list-box__menu-item:last-child
+		.bx--list-box__menu-item__option::before
+) {
+	content: 'สร้าง Post ใหม่: ';
+	color: #8d8d8d;
 }
 </style>
 
