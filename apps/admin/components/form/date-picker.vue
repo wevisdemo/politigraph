@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Close16 } from '@carbon/icons-vue';
 
-withDefaults(
+const props = withDefaults(
 	defineProps<{
 		modelValue?: Date | string | null;
 		label?: string;
@@ -12,6 +12,12 @@ withDefaults(
 );
 
 const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>();
+
+// cv-date-picker emits its initial value on mount, which must not count as an edit
+const handleUpdate = (value: string) => {
+	if ((value || null) !== props.modelValue)
+		emit('update:modelValue', value || null);
+};
 
 const handleInputChange = (event: Event) => {
 	if (!(event.target as HTMLInputElement).value)
@@ -27,9 +33,7 @@ const handleInputChange = (event: Event) => {
 			:placeholder="placeholder"
 			:model-value="modelValue ?? ''"
 			:cal-options="{ dateFormat: 'Y-m-d' }"
-			@update:model-value="
-				(value: string) => emit('update:modelValue', value || null)
-			"
+			@update:model-value="handleUpdate"
 			@change="handleInputChange"
 		/>
 		<button
