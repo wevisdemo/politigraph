@@ -53,7 +53,7 @@ test.describe('Votes Management', () => {
 		);
 		seededVoteEventIds.push(voteEventId);
 
-		await page.goto(`/vote-events/${voteEventId}/votes`);
+		await page.goto(`vote-events/${voteEventId}/votes`);
 		await waitForTable(page);
 
 		const voteRow = getVoteRow(page, votes[0].id);
@@ -82,7 +82,7 @@ test.describe('Votes Management', () => {
 		);
 		seededVoteEventIds.push(voteEventId);
 
-		await page.goto(`/vote-events/${voteEventId}/votes`);
+		await page.goto(`vote-events/${voteEventId}/votes`);
 		await waitForTable(page);
 
 		await page.getByLabel('Number of votes to add').fill('60');
@@ -117,7 +117,7 @@ test.describe('Votes Management', () => {
 		);
 		seededVoteEventIds.push(voteEventId);
 
-		await page.goto(`/vote-events/${voteEventId}/votes`);
+		await page.goto(`vote-events/${voteEventId}/votes`);
 		await waitForTable(page);
 
 		const firstRow = getVoteRow(page, votes[0].id);
@@ -141,7 +141,7 @@ test.describe('Votes Management', () => {
 		);
 		seededVoteEventIds.push(voteEventId);
 
-		await page.goto(`/vote-events/${voteEventId}/votes`);
+		await page.goto(`vote-events/${voteEventId}/votes`);
 		await waitForTable(page);
 
 		await page.getByRole('button', { name: 'Add 1 Vote' }).click();
@@ -177,7 +177,7 @@ test.describe('Votes Management', () => {
 		);
 		seededVoteEventIds.push(voteEventId);
 
-		await page.goto(`/vote-events/${voteEventId}/votes`);
+		await page.goto(`vote-events/${voteEventId}/votes`);
 		await waitForTable(page);
 
 		const voteRow = getVoteRow(page, votes[0].id);
@@ -252,7 +252,7 @@ test.describe('Votes Management', () => {
 		);
 		seededVoteEventIds.push(voteEventId);
 
-		await page.goto(`/vote-events/${voteEventId}/votes`);
+		await page.goto(`vote-events/${voteEventId}/votes`);
 		await waitForTable(page);
 
 		const deletedRow = getVoteRow(page, votes[0]!.id);
@@ -374,7 +374,7 @@ test.describe('Votes Management', () => {
 		);
 		seededVoteEventIds.push(voteEventId);
 
-		await page.goto(`/vote-events/${voteEventId}/votes`);
+		await page.goto(`vote-events/${voteEventId}/votes`);
 		await waitForTable(page);
 
 		await expect(page.getByText('2 Duplicate Votes')).toBeVisible();
@@ -428,7 +428,7 @@ test.describe('Votes Management', () => {
 		);
 		seededVoteEventIds.push(voteEventId);
 
-		await page.goto(`/vote-events/${voteEventId}/votes`);
+		await page.goto(`vote-events/${voteEventId}/votes`);
 		await waitForTable(page);
 
 		await expect(
@@ -478,7 +478,7 @@ test.describe('Votes Management', () => {
 		);
 		seededVoteEventIds.push(voteEventId);
 
-		await page.goto(`/vote-events/${voteEventId}/votes`);
+		await page.goto(`vote-events/${voteEventId}/votes`);
 		await waitForTable(page);
 
 		await page
@@ -526,7 +526,7 @@ test.describe('Votes Management', () => {
 		);
 		seededVoteEventIds.push(voteEventId);
 
-		await page.goto(`/vote-events/${voteEventId}/votes`);
+		await page.goto(`vote-events/${voteEventId}/votes`);
 		await waitForTable(page);
 
 		const affiliationAlert = page

@@ -38,7 +38,7 @@ test('switching the main bill of a merge event moves the link to the picked bill
 		{ billId: bill.id, eventId: event.id },
 	);
 
-	await page.goto(`/bills/${bill.id}`);
+	await page.goto(`bills/${bill.id}`);
 	await page.locator('.bx--table-expand__button').first().click();
 	await page
 		.locator(`label[for="merge-bill-${event.id}-${otherBillId}"]`)
@@ -94,7 +94,7 @@ test('clearing the matched vote event of a bill vote event unlinks it', async ({
 		vote_events: { id: string }[];
 	}[];
 
-	await page.goto(`/bills/${bill.id}`);
+	await page.goto(`bills/${bill.id}`);
 	await page.locator('.bx--table-expand__button').first().click();
 	await page.getByRole('button', { name: 'Clear selection' }).click();
 	await saveChanges(page);
@@ -157,7 +157,7 @@ test('a vote event already linked to another bill can still be picked', async ({
 	const [otherEvent] = otherBill.events as { id: string }[];
 	const voteEventId = linkedEvent.vote_events[0].id;
 
-	await page.goto(`/bills/${otherBill.id}`);
+	await page.goto(`bills/${otherBill.id}`);
 	await page.locator('.bx--table-expand__button').first().click();
 	const option = page.locator(
 		`label[for="vote-event-selection-${otherEvent.id}-${voteEventId}"]`,
@@ -211,7 +211,7 @@ test('picking an event start date fills the end date, which can then be cleared 
 	const [bill] = createBills.bills;
 	const [event] = bill.events as { id: string }[];
 
-	await page.goto(`/bills/${bill.id}`);
+	await page.goto(`bills/${bill.id}`);
 	await page.locator('.bx--table-expand__button').first().click();
 	await page.getByLabel('Start Date').click();
 	await page
@@ -270,7 +270,7 @@ test('a deleted event can be undone, and is removed with its links on save', asy
 	const enactEvent = events.find(({ links }) => links)!;
 	const rejectEvent = events.find(({ links }) => !links)!;
 
-	await page.goto(`/bills/${bill.id}`);
+	await page.goto(`bills/${bill.id}`);
 	const enactRow = page
 		.locator('tbody tr')
 		.filter({ hasText: 'ประกาศเป็นกฎหมาย' });
@@ -352,7 +352,7 @@ test('deleting a merge event unlinks it when shared with another bill, and remov
 		{ billId: bill.id, eventId: sharedEvent.id },
 	);
 
-	await page.goto(`/bills/${bill.id}`);
+	await page.goto(`bills/${bill.id}`);
 	const mergeRows = page.locator('tbody tr').filter({ hasText: 'รวมร่าง' });
 	await mergeRows.nth(0).getByRole('button', { name: 'ลบ' }).click();
 	await mergeRows.nth(1).getByRole('button', { name: 'ลบ' }).click();

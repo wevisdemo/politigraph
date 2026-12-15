@@ -9,7 +9,7 @@ test.describe('Users', () => {
 		const email = `e2e-${test.info().workerIndex}-${Date.now()}@wevis.info`;
 		const modal = page.locator('.bx--modal.is-visible');
 
-		await page.goto('/users');
+		await page.goto('users');
 
 		await page.getByRole('button', { name: 'New User' }).click();
 		await modal.getByLabel('Name').fill('E2E User');

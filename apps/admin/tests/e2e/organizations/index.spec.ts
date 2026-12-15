@@ -12,7 +12,7 @@ test.describe('Organization List', () => {
 		const org = await createTestOrganization(page, orgName, 'POLITICAL_PARTY');
 
 		try {
-			await page.goto('/organizations');
+			await page.goto('organizations');
 			await waitForOrganizationTable(page);
 
 			const orgLink = page.locator(`a:has-text("${orgName}")`).first();

@@ -27,10 +27,9 @@ export default defineConfig({
 	retries: process.env.CI ? 1 : 0,
 	workers: process.env.CI ? 2 : 4,
 	reporter: [['list'], ['html', { open: 'never' }]],
-	// Each test boots the unbundled dev app from an empty cache, which alone can exceed the 5s default
-	expect: { timeout: 15_000 },
 	use: {
-		baseURL: `${adminOrigin}/admin`,
+		// Trailing slash so relative paths like goto('people') stay under /admin
+		baseURL: `${adminOrigin}/admin/`,
 		trace: 'retain-on-failure',
 	},
 	projects: [
@@ -64,15 +63,16 @@ export default defineConfig({
 			},
 		},
 		{
-			command: `bun run dev --port ${ADMIN_PORT}`,
+			command: 'bunx --bun nuxt build && bun tests/e2e/serve-build.ts',
 			port: ADMIN_PORT,
 			reuseExistingServer: true,
-			timeout: 30000,
+			timeout: 120000,
 			env: {
-				API_URL: `http://localhost:${API_PORT}`,
+				NODE_ENV: 'production',
 				NUXT_BUILD_DIR: 'node_modules/.cache/nuxt-e2e',
-				VITE_CACHE_DIR: 'node_modules/.cache/vite-e2e',
 				NUXT_PUBLIC_BASE_URL: adminOrigin,
+				API_URL: `http://localhost:${API_PORT}`,
+				PORT: `${ADMIN_PORT}`,
 			},
 		},
 	],

@@ -19,7 +19,7 @@ test.describe('API Keys', () => {
 	}) => {
 		const api = await playwright.request.newContext({ baseURL });
 
-		await page.goto('/api-keys');
+		await page.goto('api-keys');
 		await expect(page.getByRole('heading', { name: 'API Keys' })).toBeVisible();
 
 		const keyName = `Test Key ${test.info().workerIndex}-${Date.now()}`;

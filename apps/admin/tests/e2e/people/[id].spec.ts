@@ -115,7 +115,7 @@ describeMembership(
 			page,
 		}) => {
 			const { orgName, postRole, personId } = ids();
-			await page.goto(`/people/${personId}`);
+			await page.goto(`people/${personId}`);
 			await openAddMembershipModal(page);
 
 			await fillClassification(
@@ -142,7 +142,7 @@ describeMembership(
 			seededMembershipIds.push(...memberships.map((m) => m.id));
 			expect(memberships).toHaveLength(1);
 
-			await page.goto(`/people/${personId}`);
+			await page.goto(`people/${personId}`);
 			await waitForMembershipTable(page);
 
 			const persistedRows = getMembershipRows(page);
@@ -156,7 +156,7 @@ describeMembership(
 		}) => {
 			const { orgId, orgName, personId } = ids();
 			const newRole = `NewPost${genId(test.info().workerIndex)}`;
-			await page.goto(`/people/${personId}`);
+			await page.goto(`people/${personId}`);
 
 			for (const [pickPost, date] of [
 				[fillNewPost, '2024-01-15'],
@@ -213,7 +213,7 @@ describeMembership(
 			);
 			seededMembershipIds.push(membership.id);
 
-			await page.goto(`/people/${personId}`);
+			await page.goto(`people/${personId}`);
 			await waitForMembershipTable(page);
 			await expect(getMembershipRows(page)).toHaveCount(1);
 
@@ -226,7 +226,7 @@ describeMembership(
 			await saveMembershipModal(page);
 			await saveChanges(page);
 
-			await page.goto(`/people/${personId}`);
+			await page.goto(`people/${personId}`);
 			await waitForMembershipTable(page);
 
 			const refreshedRows = getMembershipRows(page);
@@ -257,7 +257,7 @@ describeMembership(
 				{ id: membership.id, url: linkUrl },
 			);
 
-			await page.goto(`/people/${personId}`);
+			await page.goto(`people/${personId}`);
 			await waitForMembershipTable(page);
 
 			const rows = getMembershipRows(page);
@@ -268,7 +268,7 @@ describeMembership(
 
 			await saveChanges(page, { confirmDeletion: true });
 
-			await page.goto(`/people/${personId}`);
+			await page.goto(`people/${personId}`);
 			await waitForMembershipTable(page);
 			await expect(getMembershipRows(page)).toHaveCount(0);
 
@@ -284,7 +284,7 @@ describeMembership(
 			page,
 		}) => {
 			const { orgName, postRole, personId, postId } = ids();
-			await page.goto(`/people/${personId}`);
+			await page.goto(`people/${personId}`);
 			await openAddMembershipModal(page);
 
 			await fillClassification(
@@ -305,7 +305,7 @@ describeMembership(
 			);
 			seededMembershipIds.push(membership.id);
 
-			await page.goto(`/people/${personId}`);
+			await page.goto(`people/${personId}`);
 			await waitForMembershipTable(page);
 
 			const rowsAfter = getMembershipRows(page);
@@ -326,7 +326,7 @@ describeMembership(
 	({ ids, seededMembershipIds }) => {
 		test('district membership persisted via Save Changes', async ({ page }) => {
 			const { orgName, postRole, personId } = ids();
-			await page.goto(`/people/${personId}`);
+			await page.goto(`people/${personId}`);
 			await openAddMembershipModal(page);
 
 			await fillClassification(
@@ -362,7 +362,7 @@ describeMembership(
 			page,
 		}) => {
 			const { orgName, postRole, personId } = ids();
-			await page.goto(`/people/${personId}`);
+			await page.goto(`people/${personId}`);
 			await openAddMembershipModal(page);
 
 			await fillClassification(

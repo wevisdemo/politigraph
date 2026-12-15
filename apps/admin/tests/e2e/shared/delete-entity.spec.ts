@@ -72,7 +72,7 @@ test.describe('Delete entity', () => {
 		const [membership] = person.memberships;
 		const [vote] = person.votes;
 
-		await page.goto(`/people/${person.id}`);
+		await page.goto(`people/${person.id}`);
 		await page.waitForLoadState('networkidle');
 		await page.route('**/graphql', async (route) => {
 			if (route.request().postData()?.includes('votesConnection')) {
@@ -172,7 +172,7 @@ test.describe('Delete entity', () => {
 		const [postMembership] = post.memberships;
 		const [ownMembership] = organization.memberships;
 
-		await deleteViaModal(page, `/organizations/${organization.id}`, [
+		await deleteViaModal(page, `organizations/${organization.id}`, [
 			'1 Posts',
 			'2 Memberships',
 			'1 Membership links',
@@ -277,7 +277,7 @@ test.describe('Delete entity', () => {
 			{ eventId: mergeEvent.id, billId: bill.id },
 		);
 
-		await deleteViaModal(page, `/bills/${bill.id}`, [
+		await deleteViaModal(page, `bills/${bill.id}`, [
 			'1 Bill events',
 			'1 Bill event links',
 			'1 Bill events shared with other bills',
@@ -332,7 +332,7 @@ test.describe('Delete entity', () => {
 		);
 		const [voteEvent] = createVoteEvents.voteEvents;
 
-		await deleteViaModal(page, `/vote-events/${voteEvent.id}`, [
+		await deleteViaModal(page, `vote-events/${voteEvent.id}`, [
 			'2 Votes',
 			'1 Links',
 			'1 Bill vote events',

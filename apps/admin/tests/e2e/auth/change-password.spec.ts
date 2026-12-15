@@ -5,7 +5,7 @@ test.describe('Change Password', () => {
 	test('change password', async ({ page }) => {
 		await login(page);
 
-		await page.goto('/change-password');
+		await page.goto('change-password');
 		await expect(page.locator('h1, h2').first()).toBeVisible();
 
 		await page.fill('input[autocomplete="password"]', TEST_USER.password);
@@ -34,7 +34,7 @@ test.describe('Change Password', () => {
 		await page.click('button:has-text("Log in")');
 		await page.waitForURL(/.*admin\/?$/);
 
-		await page.goto('/change-password');
+		await page.goto('change-password');
 
 		await page.fill('input[autocomplete="password"]', newPassword);
 		await page

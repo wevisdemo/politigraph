@@ -21,7 +21,7 @@ test.describe('Vote Event Detail', () => {
 		);
 		seededVoteEventIds.push(voteEventId);
 
-		await page.goto(`/vote-events/${voteEventId}`);
+		await page.goto(`vote-events/${voteEventId}`);
 		const titleInput = page.getByLabel('Title');
 		await expect(titleInput).toHaveValue(/Test Edit Details/);
 		await titleInput.fill(`Updated Title ${uniqueId}`);
@@ -61,7 +61,7 @@ test.describe('Vote Event Detail', () => {
 		);
 		seededVoteEventIds.push(voteEventId);
 
-		await page.goto(`/vote-events/${voteEventId}`);
+		await page.goto(`vote-events/${voteEventId}`);
 
 		const reviewAlert = page
 			.getByRole('alert')

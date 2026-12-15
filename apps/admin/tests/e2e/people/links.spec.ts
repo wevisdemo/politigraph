@@ -42,7 +42,7 @@ test.describe('Person links', () => {
 		const note = `Note ${uid()}`;
 		const url = `https://example.com/${uid()}`;
 
-		await page.goto(`/people/${personId}`);
+		await page.goto(`people/${personId}`);
 		await expect(page.getByLabel('Firstname (Thai)*')).not.toHaveValue('');
 		await addLink(page, note, url);
 		await saveChanges(page);
@@ -54,7 +54,7 @@ test.describe('Person links', () => {
 		const note = `Note ${uid()}`;
 		const url = `https://example.com/${uid()}`;
 
-		await page.goto('/people/new');
+		await page.goto('people/new');
 		await page.getByLabel('Prefix*').fill('นาย');
 		await page.getByLabel('Firstname (Thai)*').fill(`NewLinkPerson${uid()}`);
 		await page.getByLabel('Lastname (Thai)*').fill('Test');

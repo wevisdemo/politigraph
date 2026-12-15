@@ -45,7 +45,7 @@ Test commands:
 - `bun run test:e2e` — Playwright E2E tests (starts and stops the test databases itself)
   - On NixOS, must run inside the flake dev shell with `nix develop --command bun run test:e2e`, unless direnv already loaded it
   - `SEED_ADMIN_PASSWORD` must be set. The task runs the Postgres and Neo4j migrations and seeds the [`admin@wevis.info`](mailto:admin@wevis.info) user by itself, and the login fixture signs in with that password
-  - Playwright starts its own API on port 3100 and admin on port 8100, so it can run alongside the dev servers and `compose.yml`
+  - Playwright starts its own API on port 3100 and a production build of the admin on port 8100, so it can run alongside the dev servers and `compose.yml`. Admin changes need a fresh run to be picked up, there is no hot reload
 
 Both `test:integration` and `test:e2e` wrap their turbo task in `test:db:up` / `test:db:down`, which recreate the test containers before the run and remove them after, so every run starts from an empty database. `compose.test.yml` declares no volumes, so nothing survives the teardown. Use those two scripts directly to keep the databases up while debugging.
 

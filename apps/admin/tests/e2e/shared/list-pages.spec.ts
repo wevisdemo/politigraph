@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 
 const listPages = [
-	{ url: '/bills', heading: 'Bills' },
-	{ url: '/people', heading: 'People' },
-	{ url: '/organizations', heading: 'Organizations' },
-	{ url: '/vote-events', heading: 'Vote Events' },
+	{ url: 'bills', heading: 'Bills' },
+	{ url: 'people', heading: 'People' },
+	{ url: 'organizations', heading: 'Organizations' },
+	{ url: 'vote-events', heading: 'Vote Events' },
 ];
 
 test('list pages render a heading and a table', async ({ page }) => {

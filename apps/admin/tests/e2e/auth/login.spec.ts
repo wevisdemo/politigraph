@@ -5,7 +5,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 test.describe('Authentication', () => {
 	test('login success', async ({ page }) => {
-		await page.goto('/login');
+		await page.goto('login');
 
 		await page.fill(
 			'input[placeholder="username@wevis.info"]',
@@ -21,7 +21,7 @@ test.describe('Authentication', () => {
 	test('login returns to the page the user was redirected from', async ({
 		page,
 	}) => {
-		await page.goto('/people?page=2');
+		await page.goto('people?page=2');
 
 		await page.waitForURL(/.*admin\/login\?redirect=\/people\?page=2$/);
 
@@ -36,7 +36,7 @@ test.describe('Authentication', () => {
 	});
 
 	test('login page opened directly keeps its redirect', async ({ page }) => {
-		await page.goto('/login?redirect=/people?page=2');
+		await page.goto('login?redirect=/people?page=2');
 
 		await page.fill(
 			'input[placeholder="username@wevis.info"]',
@@ -52,13 +52,13 @@ test.describe('Authentication', () => {
 		page,
 	}) => {
 		await login(page);
-		await page.goto('/login?redirect=/people');
+		await page.goto('login?redirect=/people');
 
 		await page.waitForURL(/.*admin\/people$/);
 	});
 
 	test('login failure shows error', async ({ page }) => {
-		await page.goto('/login');
+		await page.goto('login');
 
 		await page.fill(
 			'input[placeholder="username@wevis.info"]',
@@ -72,7 +72,7 @@ test.describe('Authentication', () => {
 	});
 
 	test('unauthenticated user is redirected to /login', async ({ page }) => {
-		await page.goto('/');
+		await page.goto('./');
 
 		await page.waitForURL(/.*admin\/login$/);
 		await expect(page.locator('h1:has-text("Log in")')).toBeVisible();

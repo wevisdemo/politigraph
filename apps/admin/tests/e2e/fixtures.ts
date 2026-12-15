@@ -14,7 +14,7 @@ export const TEST_USER = {
 };
 
 export async function login(page: Page) {
-	await page.goto('/login');
+	await page.goto('login');
 	await page.fill('input[placeholder="username@wevis.info"]', TEST_USER.email);
 	await page.fill('input[placeholder="Password"]', TEST_USER.password);
 	await page.click('button:has-text("Log in")');

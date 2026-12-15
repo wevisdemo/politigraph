@@ -58,7 +58,7 @@ test.describe('Organization Detail - Edit & Persist', () => {
 	});
 
 	test('edit multiple fields and persist', async ({ page }) => {
-		await page.goto(`/organizations/${orgId}`);
+		await page.goto(`organizations/${orgId}`);
 		await waitForOrganizationDetail(page);
 
 		const id = uid();
@@ -109,7 +109,7 @@ test.describe('Organization Detail - Parent/Child Relationships', () => {
 	test('add parent and child organizations via multi-select', async ({
 		page,
 	}) => {
-		await page.goto(`/organizations/${mainOrgId}`);
+		await page.goto(`organizations/${mainOrgId}`);
 		await waitForOrganizationDetail(page);
 
 		for (const [label, query] of [
@@ -158,7 +158,7 @@ test.describe('Organization Detail - Posts CRUD', () => {
 	});
 
 	test('add post then delete it, persisting each step', async ({ page }) => {
-		await page.goto(`/organizations/${orgId}`);
+		await page.goto(`organizations/${orgId}`);
 		await waitForOrganizationDetail(page);
 
 		await openAddPostModal(page);
@@ -176,7 +176,7 @@ test.describe('Organization Detail - Posts CRUD', () => {
 			'Persisted Role',
 		]);
 
-		await page.goto(`/organizations/${orgId}`);
+		await page.goto(`organizations/${orgId}`);
 		await waitForOrganizationDetail(page);
 		await expect(rows).toHaveCount(1);
 
@@ -212,7 +212,7 @@ test.describe('Organization Detail - Links', () => {
 	});
 
 	test('add link then delete and persist', async ({ page }) => {
-		await page.goto(`/organizations/${orgId}`);
+		await page.goto(`organizations/${orgId}`);
 		await waitForOrganizationDetail(page);
 
 		const note = `Test Note ${uid()}`;
@@ -228,7 +228,7 @@ test.describe('Organization Detail - Links', () => {
 			),
 		).toBe(true);
 
-		await page.goto(`/organizations/${orgId}`);
+		await page.goto(`organizations/${orgId}`);
 		await waitForOrganizationDetail(page);
 
 		await page
@@ -308,7 +308,7 @@ test.describe('Organization Detail - Membership CRUD', () => {
 	test('add membership locally then persist via Save Changes', async ({
 		page,
 	}) => {
-		await page.goto(`/organizations/${orgId}`);
+		await page.goto(`organizations/${orgId}`);
 		await waitForOrganizationDetail(page);
 		await openAddMembershipModal(page);
 
@@ -332,7 +332,7 @@ test.describe('Organization Detail - Membership CRUD', () => {
 		}
 		expect(detail.memberships).toHaveLength(1);
 
-		await page.goto(`/organizations/${orgId}`);
+		await page.goto(`organizations/${orgId}`);
 		await waitForOrganizationDetail(page);
 		await waitForMembershipTable(page);
 
@@ -354,7 +354,7 @@ test.describe('Organization Detail - Membership CRUD', () => {
 		);
 		seededMembershipIds.push(membership.id);
 
-		await page.goto(`/organizations/${orgId}`);
+		await page.goto(`organizations/${orgId}`);
 		await waitForOrganizationDetail(page);
 		await waitForMembershipTable(page);
 
@@ -423,7 +423,7 @@ test.describe('Organization Detail - Post Membership CRUD', () => {
 	});
 
 	test('add membership to existing post and persist', async ({ page }) => {
-		await page.goto(`/organizations/${orgId}`);
+		await page.goto(`organizations/${orgId}`);
 		await waitForOrganizationDetail(page);
 
 		const postRows = getPostRows(page);
@@ -462,7 +462,7 @@ test.describe('Organization Detail - Post Membership CRUD', () => {
 		);
 		seededMembershipIds.push(membership.id);
 
-		await page.goto(`/organizations/${orgId}`);
+		await page.goto(`organizations/${orgId}`);
 		await waitForOrganizationDetail(page);
 
 		await openPostEditModal(page, getPostRows(page).first());
@@ -519,7 +519,7 @@ test.describe('Organization Detail - Post Membership CRUD', () => {
 		);
 		seededMembershipIds.push(existing.id);
 
-		await page.goto(`/organizations/${orgId}`);
+		await page.goto(`organizations/${orgId}`);
 		await waitForOrganizationDetail(page);
 
 		await openPostEditModal(
@@ -560,7 +560,7 @@ test.describe('Organization Detail - Post Membership CRUD', () => {
 			'Organization',
 		);
 
-		await page.goto(`/organizations/${orgId}`);
+		await page.goto(`organizations/${orgId}`);
 		await waitForOrganizationDetail(page);
 
 		await openPostEditModal(page, getPostRows(page).first());
