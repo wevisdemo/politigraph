@@ -264,9 +264,7 @@ describeMembership(
 			await expect(rows).toHaveCount(1);
 
 			await rows.first().getByRole('button', { name: 'ลบ' }).click();
-			await expect(
-				rows.first().locator('p.line-through').first(),
-			).toBeVisible();
+			await expect(rows.first()).toHaveClass(/line-through/);
 
 			await saveChanges(page, { confirmDeletion: true });
 

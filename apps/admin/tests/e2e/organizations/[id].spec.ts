@@ -181,7 +181,7 @@ test.describe('Organization Detail - Posts CRUD', () => {
 		await expect(rows).toHaveCount(1);
 
 		await rows.first().getByRole('button', { name: 'ลบ' }).click();
-		await expect(rows.first().locator('p.line-through').first()).toBeVisible();
+		await expect(rows.first()).toHaveClass(/line-through/);
 
 		await saveChanges(page, { confirmDeletion: true });
 
@@ -568,9 +568,7 @@ test.describe('Organization Detail - Post Membership CRUD', () => {
 		const pmRows = getPostMembershipRows(page);
 		await expect(pmRows).toHaveCount(1);
 		await pmRows.first().getByRole('button', { name: 'ลบ' }).click();
-		await expect(
-			pmRows.first().locator('p.line-through').first(),
-		).toBeVisible();
+		await expect(pmRows.first()).toHaveClass(/line-through/);
 
 		await savePostModal(page);
 		await saveChanges(page, { confirmDeletion: true });

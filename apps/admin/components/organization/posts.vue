@@ -35,12 +35,10 @@ const emit = defineEmits<{
 	'member-type-change': [type: 'Person' | 'Organization'];
 }>();
 const graphqlClient = useGraphqlClient();
-const mode = ref<'add' | 'edit' | ''>('');
 const showPostDetails = ref(false);
 const postDeletion = useStagedDeletion(posts);
-
-const tempPost = ref<PostProp | null>(null);
-const editingPost = ref<PostProp | null>(null);
+const postEditor = useStagedEditor(posts);
+const { mode, draft: currentPost } = postEditor;
 
 const modalDate = ref<{
 	start: Date | string | null;
@@ -54,51 +52,10 @@ const loadedRelatedMembershipPostId = ref<string | null>(null);
 
 const postMemberships = ref<MembershipProp[]>([]);
 const postMembershipDeletion = useStagedDeletion(postMemberships);
-const postMembershipsMode = ref<'add' | 'edit' | null>(null);
+const postMembershipEditor = useStagedEditor(postMemberships);
+const { mode: postMembershipsMode, draft: currentPostMembership } =
+	postMembershipEditor;
 const showPostMembershipModal = ref(false);
-const tempPostMembership = ref<MembershipProp | null>(null);
-const editingPostMembership = ref<MembershipProp | null>(null);
-
-const currentPost = computed({
-	get: () => {
-		if (mode.value === 'add' && tempPost.value) {
-			return tempPost.value;
-		}
-
-		if (mode.value === 'edit' && editingPost.value) {
-			return editingPost.value;
-		}
-
-		return null;
-	},
-	set: (value) => {
-		if (!value) return;
-
-		if (mode.value === 'add') {
-			tempPost.value = value;
-		} else if (mode.value === 'edit') {
-			editingPost.value = value;
-		}
-	},
-});
-
-const currentPostMembership = computed(() => {
-	if (postMembershipsMode.value === 'add' && tempPostMembership.value) {
-		return tempPostMembership.value;
-	}
-	if (postMembershipsMode.value === 'edit' && editingPostMembership.value) {
-		return editingPostMembership.value;
-	}
-	return null;
-});
-
-const getRowClass = (rowMode?: string): string => {
-	if (rowMode) {
-		return '[&>td]:bg-unsaved-bg';
-	}
-
-	return '';
-};
 
 const getEffectiveMembershipCount = (post: PostProp): number =>
 	post.memberships
@@ -115,73 +72,44 @@ const isPostMembershipAddDisabled = computed(() => {
 });
 
 const handleAddPost = () => {
-	tempPost.value = {
+	postEditor.add({
 		id: crypto.randomUUID(),
 		role: '',
 		start_date: props.defaultStartDate,
 		end_date: props.defaultEndDate,
-	};
+	});
 	modalDate.value = {
 		start: parseDate(props.defaultStartDate),
 		end: parseDate(props.defaultEndDate),
 	};
-	mode.value = 'add';
 	showPostDetails.value = true;
 };
 
-const handleEditPost = (data: PostProp) => {
-	const index = posts.value?.findIndex((post) => post.id === data.id) ?? -1;
-
-	if (index !== -1 && posts.value) {
-		editingPost.value = JSON.parse(JSON.stringify(toRaw(posts.value[index])));
-		modalDate.value = {
-			start: parseDate(editingPost.value?.start_date ?? ''),
-			end: parseDate(editingPost.value?.end_date ?? ''),
-		};
-	}
-
-	tempPost.value = null;
-	mode.value = 'edit';
+const handleEditPost = (post: PostProp) => {
+	postEditor.edit(post);
+	modalDate.value = {
+		start: parseDate(post.start_date ?? ''),
+		end: parseDate(post.end_date ?? ''),
+	};
 	showPostDetails.value = true;
 };
 
 const handleSavePost = () => {
-	if (mode.value === 'add' && isPostAddDisabled.value) {
-		return;
-	}
+	if (isPostAddDisabled.value) return;
 
-	if (mode.value === 'add' && tempPost.value) {
-		tempPost.value.start_date = serializeDate(modalDate.value.start);
-		tempPost.value.end_date = serializeDate(modalDate.value.end);
-		tempPost.value.mode = 'new';
-		posts.value = [...(posts.value || []), tempPost.value];
-	} else if (mode.value === 'edit' && posts.value) {
-		const current = currentPost.value;
-		if (!current) return;
-
-		current.start_date = serializeDate(modalDate.value.start);
-		current.end_date = serializeDate(modalDate.value.end);
-		current.mode = 'edited';
-		if (loadedRelatedMembershipPostId.value === current.id) {
-			current.memberships = [...postMemberships.value];
-		}
-
-		const index = posts.value.findIndex((post) => post.id === current.id);
-		if (index === -1) return;
-
-		posts.value[index] = JSON.parse(JSON.stringify(toRaw(current)));
-		posts.value = [...posts.value];
-	}
-
+	postEditor.save({
+		start_date: serializeDate(modalDate.value.start),
+		end_date: serializeDate(modalDate.value.end),
+		...(loadedRelatedMembershipPostId.value === currentPost.value?.id && {
+			memberships: [...postMemberships.value],
+		}),
+	});
 	showPostDetails.value = false;
-	tempPost.value = null;
-	editingPost.value = null;
 };
 
 const handleCancelPost = () => {
 	showPostDetails.value = false;
-	tempPost.value = null;
-	editingPost.value = null;
+	postEditor.cancel();
 };
 
 const loadRelatedMemberships = async (postId: string) => {
@@ -287,7 +215,7 @@ const loadRelatedMemberships = async (postId: string) => {
 const handleAddPostMembership = () => {
 	if (!currentPost.value) return;
 	const p = currentPost.value;
-	const newMembership: MembershipProp = {
+	postMembershipEditor.add({
 		id: crypto.randomUUID(),
 		start_date: p.start_date ?? serializeDate(new Date()),
 		end_date: p.end_date ?? null,
@@ -307,17 +235,12 @@ const handleAddPostMembership = () => {
 		},
 		member: null,
 		memberType: '',
-		mode: 'new',
-	};
-	tempPostMembership.value = newMembership;
-	postMembershipsMode.value = 'add';
+	});
 	showPostMembershipModal.value = true;
 };
 
 const handleEditPostMembership = (m: MembershipProp) => {
-	editingPostMembership.value = structuredClone(toRaw(m));
-	tempPostMembership.value = null;
-	postMembershipsMode.value = 'edit';
+	postMembershipEditor.edit(m);
 	showPostMembershipModal.value = true;
 };
 
@@ -325,43 +248,12 @@ const handleSavePostMembership = (dates: {
 	start: string | null;
 	end: string | null;
 }) => {
-	if (
-		postMembershipsMode.value === 'add' &&
-		isPostMembershipAddDisabled.value
-	) {
-		return;
-	}
+	if (isPostMembershipAddDisabled.value) return;
 
-	if (postMembershipsMode.value === 'add' && tempPostMembership.value) {
-		tempPostMembership.value.start_date = dates.start || null;
-		tempPostMembership.value.end_date = dates.end || null;
-		tempPostMembership.value.mode = 'new';
-		postMemberships.value = [
-			...postMemberships.value,
-			tempPostMembership.value,
-		];
-	} else if (postMembershipsMode.value === 'edit') {
-		const current = currentPostMembership.value;
-		if (!current) return;
-
-		current.start_date = dates.start || null;
-		current.end_date = dates.end || null;
-		current.mode = current.mode === 'new' ? 'new' : 'edited';
-
-		const index = postMemberships.value.findIndex((m) => m.id === current.id);
-		if (index === -1) return;
-
-		postMemberships.value[index] = structuredClone(toRaw(current));
-		postMemberships.value = [...postMemberships.value];
-	}
-
-	tempPostMembership.value = null;
-	editingPostMembership.value = null;
-};
-
-const handleCancelPostMembership = () => {
-	tempPostMembership.value = null;
-	editingPostMembership.value = null;
+	postMembershipEditor.save({
+		start_date: dates.start || null,
+		end_date: dates.end || null,
+	});
 };
 
 const activePostMemberships = computed(() =>
@@ -433,39 +325,23 @@ watch(
 						:id="post.id"
 						:key="post.id"
 						:value="post.id"
-						:class="getRowClass(post.mode)"
+						:class="postEditor.rowClass(post)"
 					>
 						<cv-data-table-cell>
-							<p
-								class="text-sm"
-								:class="post.mode === 'deleted' ? 'line-through' : ''"
-							>
-								{{ post.role || '-' }}
-							</p>
+							<p class="text-sm">{{ post.role || '-' }}</p>
 						</cv-data-table-cell>
 						<cv-data-table-cell>
-							<p
-								class="text-sm"
-								:class="post.mode === 'deleted' ? 'line-through' : ''"
-							>
+							<p class="text-sm">
 								{{ formatDate(post.start_date ?? '') ?? '-' }}
 							</p>
 						</cv-data-table-cell>
 						<cv-data-table-cell>
-							<p
-								class="text-sm"
-								:class="post.mode === 'deleted' ? 'line-through' : ''"
-							>
+							<p class="text-sm">
 								{{ formatDate(post.end_date ?? '') ?? '-' }}
 							</p>
 						</cv-data-table-cell>
 						<cv-data-table-cell>
-							<p
-								class="text-sm"
-								:class="post.mode === 'deleted' ? 'line-through' : ''"
-							>
-								{{ getEffectiveMembershipCount(post) }}
-							</p>
+							<p class="text-sm">{{ getEffectiveMembershipCount(post) }}</p>
 						</cv-data-table-cell>
 						<cv-data-table-cell>
 							<UiStagedRowActions
@@ -561,29 +437,18 @@ watch(
 									<cv-data-table-row
 										v-for="m in postMemberships"
 										:key="m.id"
-										:class="m.mode ? '[&>td]:bg-unsaved-bg' : ''"
+										:class="postMembershipEditor.rowClass(m)"
 									>
 										<cv-data-table-cell class="w-1/2">
-											<p
-												class="text-sm"
-												:class="m.mode === 'deleted' ? 'line-through' : ''"
-											>
-												{{ m.member?.name ?? '-' }}
-											</p>
+											<p class="text-sm">{{ m.member?.name ?? '-' }}</p>
 										</cv-data-table-cell>
 										<cv-data-table-cell class="w-1/6">
-											<p
-												class="text-sm"
-												:class="m.mode === 'deleted' ? 'line-through' : ''"
-											>
+											<p class="text-sm">
 												{{ formatDate(m.start_date ?? '') ?? '-' }}
 											</p>
 										</cv-data-table-cell>
 										<cv-data-table-cell class="w-1/6">
-											<p
-												class="text-sm"
-												:class="m.mode === 'deleted' ? 'line-through' : ''"
-											>
+											<p class="text-sm">
 												{{ formatDate(m.end_date ?? '') ?? '-' }}
 											</p>
 										</cv-data-table-cell>
@@ -646,7 +511,7 @@ watch(
 			:organization-options="organizationOptions"
 			@update:visible="showPostMembershipModal = false"
 			@save="handleSavePostMembership"
-			@cancel="handleCancelPostMembership"
+			@cancel="postMembershipEditor.cancel"
 			@member-type-change="
 				(type: 'Person' | 'Organization') => emit('member-type-change', type)
 			"

@@ -12,23 +12,10 @@ defineProps<{
 }>();
 
 const memberships = defineModel<MembershipProp[] | null>('memberships');
-const mode = ref<'add' | 'edit' | null>(null);
 const showMembershipDetails = ref(false);
-const genId = () => crypto.randomUUID();
 const { markDeleted, undoDeleted } = useStagedDeletion(memberships);
-
-const tempMembership = ref<MembershipProp | null>(null);
-const editingMembership = ref<MembershipProp | null>(null);
-
-const currentMembership = computed(() => {
-	if (mode.value === 'add' && tempMembership.value) {
-		return tempMembership.value;
-	}
-	if (mode.value === 'edit' && editingMembership.value) {
-		return editingMembership.value;
-	}
-	return null;
-});
+const editor = useStagedEditor(memberships);
+const { mode, draft: currentMembership } = editor;
 
 const isFormValid = (m: MembershipProp): boolean => {
 	return !!(
@@ -44,8 +31,8 @@ const isMembershipAddDisabled = computed(() => {
 });
 
 const handleAddMembership = () => {
-	const newItem: MembershipProp = {
-		id: genId(),
+	editor.add({
+		id: crypto.randomUUID(),
 		start_date: null,
 		end_date: null,
 		label: null,
@@ -54,21 +41,12 @@ const handleAddMembership = () => {
 		province: null,
 		post: createEmptyMembershipPost(),
 		links: [],
-	};
-	tempMembership.value = newItem;
-	mode.value = 'add';
+	});
 	showMembershipDetails.value = true;
 };
 
 const handleEditMembership = (data: MembershipProp) => {
-	const index = memberships.value?.findIndex((m) => m.id === data.id) ?? -1;
-
-	if (index !== -1 && memberships.value) {
-		editingMembership.value = structuredClone(toRaw(memberships.value[index]));
-	}
-
-	tempMembership.value = null;
-	mode.value = 'edit';
+	editor.edit(data);
 	showMembershipDetails.value = true;
 };
 
@@ -76,37 +54,9 @@ const handleSaveMembership = (dates: {
 	start: string | null;
 	end: string | null;
 }) => {
-	if (mode.value === 'add' && isMembershipAddDisabled.value) {
-		return;
-	}
+	if (isMembershipAddDisabled.value) return;
 
-	if (mode.value === 'add' && tempMembership.value) {
-		tempMembership.value.start_date = dates.start || null;
-		tempMembership.value.end_date = dates.end || null;
-		tempMembership.value.mode = 'new';
-		memberships.value = [...(memberships.value || []), tempMembership.value];
-	} else if (mode.value === 'edit' && memberships.value) {
-		const current = currentMembership.value;
-		if (!current) return;
-
-		current.start_date = dates.start || null;
-		current.end_date = dates.end || null;
-		current.mode = 'edited';
-
-		const index = memberships.value.findIndex((m) => m.id === current.id);
-		if (index === -1) return;
-
-		memberships.value[index] = structuredClone(toRaw(current));
-		memberships.value = [...memberships.value];
-	}
-
-	tempMembership.value = null;
-	editingMembership.value = null;
-};
-
-const handleCancelMembership = () => {
-	tempMembership.value = null;
-	editingMembership.value = null;
+	editor.save({ start_date: dates.start || null, end_date: dates.end || null });
 };
 </script>
 
@@ -152,13 +102,12 @@ const handleCancelMembership = () => {
 					<cv-data-table-row
 						v-for="m in memberships"
 						:key="m.id"
-						:class="m?.mode ? '[&>td]:bg-unsaved-bg' : ''"
+						:class="editor.rowClass(m)"
 					>
 						<cv-data-table-cell>
 							<a
 								:href="`/admin/organizations/${m.post?.organization?.id}`"
 								class="space-x-1 hover:underline"
-								:class="m.mode == 'deleted' ? 'line-through' : ''"
 							>
 								{{
 									m.post?.organization?.classification ==
@@ -174,28 +123,15 @@ const handleCancelMembership = () => {
 							</a>
 						</cv-data-table-cell>
 						<cv-data-table-cell>
-							<p
-								class="text-sm"
-								:class="m.mode == 'deleted' ? 'line-through' : ''"
-							>
-								{{ m.post?.role ?? '-' }}
-							</p>
+							<p class="text-sm">{{ m.post?.role ?? '-' }}</p>
 						</cv-data-table-cell>
 						<cv-data-table-cell>
-							<p
-								class="text-sm"
-								:class="m.mode == 'deleted' ? 'line-through' : ''"
-							>
+							<p class="text-sm">
 								{{ formatDate(m.start_date ?? '') ?? '-' }}
 							</p>
 						</cv-data-table-cell>
 						<cv-data-table-cell>
-							<p
-								class="text-sm"
-								:class="m.mode == 'deleted' ? 'line-through' : ''"
-							>
-								{{ formatDate(m.end_date ?? '') ?? '-' }}
-							</p>
+							<p class="text-sm">{{ formatDate(m.end_date ?? '') ?? '-' }}</p>
 						</cv-data-table-cell>
 						<cv-data-table-cell>
 							<UiStagedRowActions
@@ -230,7 +166,7 @@ const handleCancelMembership = () => {
 			:member-type="memberType"
 			@update:visible="showMembershipDetails = false"
 			@save="handleSaveMembership"
-			@cancel="handleCancelMembership"
+			@cancel="editor.cancel"
 		/>
 	</div>
 </template>
