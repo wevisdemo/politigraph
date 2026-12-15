@@ -44,7 +44,8 @@ export function useImageUpload() {
 			);
 		}
 
-		return `${config.public.baseUrl}/assets/${path}/${await response.text()}`;
+		// The filename is reused on re-upload, so a version query keeps browsers and the CDN from serving the old image
+		return `${config.public.baseUrl}/assets/${path}/${await response.text()}?v=${Date.now()}`;
 	}
 
 	return {
