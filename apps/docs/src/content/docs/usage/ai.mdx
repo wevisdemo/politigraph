@@ -18,8 +18,8 @@ import { SITE_URL } from '../../../constants/site';
 1.  ส่ง URL ของ **llms.txt** <code>{SITE_URL}/llms-full.txt</code> ให้ AI อ่าน เพื่อทำความเข้าใจโครงสร้างข้อมูลและช่วยเขียน Query (คำสั่งสำหรับดึงข้อมูล) ตามที่ต้องการ
 
     <Accordion title="ตัวอย่าง Prompt" open>
-    	ทำความเข้าใจ Politigraph จาก {SITE_URL}/llms-full.txt แล้วเขียน query
-    	เพื่อหาว่า ส.ส. คนไหนขาดลงมติมากที่สุดในสมัยปัจจุบัน
+    	ทำความเข้าใจ Politigraph จาก {SITE_URL}/llms-full.txt แล้วเขียน query เพื่อหาว่า
+    	ส.ส. คนไหนขาดลงมติมากที่สุดในสมัยปัจจุบัน
     </Accordion>
 
     <Accordion title="ตัวอย่างคำตอบจาก ChatGPT">
@@ -77,22 +77,22 @@ AI Agent ที่ทำงานบนเครื่องของคุณ�
 
 ### AI Chat บนเว็บ
 
-| ผู้ให้บริการ                                                                                                     | llms.txt                                                                                                                                                    | MCP Server                                                                                      |
-| ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| [ChatGPT](https://platform.openai.com/docs/guides/developer-mode)                                                | อ่านได้ ช่วยเขียน Query                                                                                                                                     | Custom Connector ใน Developer Mode สำหรับแพ็กเกจแบบเสียเงิน                                     |
-| [Claude](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)    | อ่านได้ ช่วยเขียน Query                                                                                                                                     | Custom Connector ได้ทุกแพ็กเกจ ทั้งเว็บและ Desktop โดยแพ็กเกจฟรีเชื่อมได้ 1 รายการ              |
+| ผู้ให้บริการ                                                                                                         | llms.txt                                                                                                                                    | MCP Server                                                                          |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [ChatGPT](https://platform.openai.com/docs/guides/developer-mode)                                                | อ่านได้ ช่วยเขียน Query                                                                                                                         | Custom Connector ใน Developer Mode สำหรับแพ็กเกจแบบเสียเงิน                             |
+| [Claude](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)    | อ่านได้ ช่วยเขียน Query                                                                                                                         | Custom Connector ได้ทุกแพ็กเกจ ทั้งเว็บและ Desktop โดยแพ็กเกจฟรีเชื่อมได้ 1 รายการ             |
 | [Gemini](https://support.google.com/g/answer/17106276)                                                           | ไม่สามารถอ่านเนื้อหาจาก URL ของไฟล์ llms.txt ได้โดยตรง ต้องคัดลอกเนื้อหาจาก URL <code>{SITE_URL}/llms-full.txt</code> มาใส่ใน Prompt ก่อนสั่งให้เขียน Query | เพิ่มเป็น Custom App ใน Spark สำหรับ AI Pro และ Ultra หรือให้ผู้ดูแลระบบเพิ่มในแพ็กเกจ Business |
-| [Perplexity](https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors)         | อ่านได้ ช่วยเขียน Query                                                                                                                                     | Custom Remote Connector สำหรับแพ็กเกจแบบเสียเงิน                                                |
-| [Microsoft Copilot](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-add-existing-server-to-agent) | อ่านได้ ช่วยเขียน Query                                                                                                                                     | ใช้ได้ผ่าน Agent ที่สร้างใน Copilot Studio เท่านั้น                                             |
+| [Perplexity](https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors)         | อ่านได้ ช่วยเขียน Query                                                                                                                         | Custom Remote Connector สำหรับแพ็กเกจแบบเสียเงิน                                        |
+| [Microsoft Copilot](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-add-existing-server-to-agent) | อ่านได้ ช่วยเขียน Query                                                                                                                         | ใช้ได้ผ่าน Agent ที่สร้างใน Copilot Studio เท่านั้น                                          |
 
 ### AI Agent บนเครื่อง
 
-| Client                                                                                       | llms.txt                            | MCP Server                   |
-| -------------------------------------------------------------------------------------------- | ----------------------------------- | ---------------------------- |
-| [Claude Code](https://docs.claude.com/en/docs/claude-code/mcp)                               | อ่านได้และรัน Query ได้             | ได้                          |
-| [Codex CLI](https://developers.openai.com/codex/agent-approvals-security)                    | ต้องตั้งค่า `network_access = true` | ได้                          |
-| [Gemini CLI](https://google-gemini.github.io/gemini-cli/docs/tools/mcp-server.html)          | อ่านได้และรัน Query ได้             | ได้ โดยตั้งค่าผ่าน `httpUrl` |
-| [Cursor](https://cursor.com/docs/context/mcp)                                                | อ่านได้และรัน Query ได้             | ได้                          |
-| [VS Code ที่ใช้ GitHub Copilot](https://code.visualstudio.com/docs/copilot/chat/mcp-servers) | อ่านได้และรัน Query ได้             | ได้                          |
+| Client                                                                                    | llms.txt                        | MCP Server              |
+| ----------------------------------------------------------------------------------------- | ------------------------------- | ----------------------- |
+| [Claude Code](https://docs.claude.com/en/docs/claude-code/mcp)                            | อ่านได้และรัน Query ได้             | ได้                      |
+| [Codex CLI](https://developers.openai.com/codex/agent-approvals-security)                 | ต้องตั้งค่า `network_access = true` | ได้                      |
+| [Gemini CLI](https://google-gemini.github.io/gemini-cli/docs/tools/mcp-server.html)       | อ่านได้และรัน Query ได้             | ได้ โดยตั้งค่าผ่าน `httpUrl` |
+| [Cursor](https://cursor.com/docs/context/mcp)                                             | อ่านได้และรัน Query ได้             | ได้                      |
+| [VS Code ที่ใช้ GitHub Copilot](https://code.visualstudio.com/docs/copilot/chat/mcp-servers) | อ่านได้และรัน Query ได้             | ได้                      |
 
 _ตรวจสอบล่าสุดเมื่อ 7 กันยายน 2569_

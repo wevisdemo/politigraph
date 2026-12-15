@@ -379,15 +379,13 @@ function isGraphicActive(item: Node | Edge) {
 						:key="name"
 						class="break-all border-t border-gray-300 pb-1 pt-2 leading-normal dark:border-gray-700"
 					>
-						<span class="font-bold">{{ name }}</span
-						>:
+						<span class="font-bold">{{ name }}</span>:
 						<button
 							v-if="graph.nodes[type.name]"
 							class="cursor-pointer bg-transparent p-0 text-blue-700 dark:text-blue-400"
 							@click="selectedNodes = [type.name]"
 						>
-							{{ type.name }}</button
-						><template v-else>{{ type.name }}</template
+							{{ type.name }}</button><template v-else>{{ type.name }}</template
 						>{{ type.hasMany ? '[]' : '' }}{{ type.isRequired ? '!' : '' }}
 						<br />
 						<span class="text-sm text-gray-400">{{ description }}</span>

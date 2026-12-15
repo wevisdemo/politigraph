@@ -6,8 +6,7 @@ export const voteIssueCopy: Record<
 > = {
 	COUNT_MISMATCHED: {
 		title: 'Vote Count Mismatch',
-		description:
-			'ตรวจสอบผลการลงมติรายคนเทียบกับเอกสารต้นฉบับ และแก้ไขให้ตรงกัน',
+		description: 'ตรวจสอบผลการลงมติรายคนเทียบกับเอกสารต้นฉบับ และแก้ไขให้ตรงกัน',
 	},
 	DUPLICATED: {
 		title: 'Duplicate Votes',

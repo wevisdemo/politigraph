@@ -35,6 +35,8 @@ jobs:
         uses: oven-sh/setup-bun@v2
       - name: Install dependencies
         run: bun install --ignore-scripts --frozen-lockfile
+      - name: Check formatting
+        run: bun prettier --check --ignore-unknown --ignore-path .gitignore .
       - name: Run linter and type check
         run: bun turbo run lint check
       - name: Run unit tests

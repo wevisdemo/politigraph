@@ -11,12 +11,12 @@ import QueryTabs from '../../../components/query-tabs.astro';
 
 Node ที่มีลิงก์ได้จะมี Property `links` และในทางกลับกัน **`Link`** แต่ละอันจะมี Property `owner` ที่ชี้กลับไปยัง Node เจ้าของ ซึ่งอาจเป็นได้หลายประเภท (Union **`LinkOwner`**) ตัวอย่างลิงก์ที่พบบ่อย
 
-| Node                                    | ตัวอย่าง `note`                                           |
-| --------------------------------------- | --------------------------------------------------------- |
-| [**`Person`**](/schema/)                | Facebook, X (Twitter)                                     |
-| [**`Membership`**](/schema/membership/) | ราชกิจจานุเบกษา, ข่าวอ้างอิง, แหล่งอ้างอิง                |
+| Node                                    | ตัวอย่าง `note`                                       |
+| --------------------------------------- | --------------------------------------------------- |
+| [**`Person`**](/schema/)                | Facebook, X (Twitter)                               |
+| [**`Membership`**](/schema/membership/) | ราชกิจจานุเบกษา, ข่าวอ้างอิง, แหล่งอ้างอิง                  |
 | [**`Bill`**](/schema/bill/)             | ระบบสารสนเทศด้านนิติบัญญัติ                               |
-| [**`BillEnactEvent`**](/schema/bill/)   | ราชกิจจานุเบกษา                                           |
+| [**`BillEnactEvent`**](/schema/bill/)   | ราชกิจจานุเบกษา                                       |
 | [**`VoteEvent`**](/schema/vote-event/)  | ระบบฐานข้อมูลรายงานและบันทึกการประชุม, ใบประมวลผลการลงมติ |
 
 นอกจากนี้ **`Organization`**, **`BillVoteEvent`**, **`BillMergeEvent`**, **`BillRejectEvent`** และ **`BillRoyalAssentEvent`** ก็สามารถมีลิงก์ได้เช่นกัน
