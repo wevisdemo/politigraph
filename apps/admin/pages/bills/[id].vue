@@ -287,15 +287,89 @@ const isDirty = computed(() => {
 	return (
 		hasChanges(update) ||
 		links.updates.length > 0 ||
-		events.value.some((event) =>
-			isBillEventEdited(billData.value?.events, event),
+		events.value.some(
+			(event) => event.mode || isBillEventEdited(billData.value?.events, event),
 		)
 	);
 });
 
+const deletedEvents = computed(() =>
+	events.value.filter(({ mode }) => mode === 'deleted'),
+);
+
+const howToUrl =
+	'https://puwevis.notion.site/politigraphadmin#4048d904e0de8007a4c9cb8a16a424a4';
+
+const isSharedMergeEvent = (id: string) =>
+	!!billData.value?.events.some(
+		(event) =>
+			event.id === id &&
+			event.__typename === 'BillMergeEvent' &&
+			event.bills.some((bill) => bill.id !== route.params.id),
+	);
+
 const pendingDeletions = computed(() => [
 	{ label: 'link', count: getBillChanges().links.deleteIds.length },
+	{
+		label: 'event',
+		count: deletedEvents.value.filter(({ id }) => !isSharedMergeEvent(id))
+			.length,
+	},
 ]);
+
+const deleteEvents = () => {
+	const billId = route.params.id as string;
+	const idsOf = (type: BillEventForm['__typename']) =>
+		deletedEvents.value
+			.filter(({ __typename }) => __typename === type)
+			.map(({ id }) => id);
+	const deleteArgs = (type: BillEventForm['__typename']) => ({
+		where: { id: { in: idsOf(type) } },
+		delete: { links: [{}] },
+	});
+	const mergeEventsWhere = {
+		where: { node: { id: { in: idsOf('BillMergeEvent') } } },
+	};
+
+	return graphqlClient.mutation({
+		deleteBillEnactEvents: {
+			__args: deleteArgs('BillEnactEvent'),
+			nodesDeleted: true,
+		},
+		deleteBillMergeEvents: {
+			__args: {
+				where: {
+					id: { in: idsOf('BillMergeEvent') },
+					bills: { all: { id: { eq: billId } } },
+				},
+				delete: { links: [{}] },
+			},
+			nodesDeleted: true,
+		},
+		updateBills: {
+			__args: {
+				where: { id: { eq: billId } },
+				update: {
+					events: { BillMergeEvent: [{ disconnect: [mergeEventsWhere] }] },
+					main_bill_merge_events: [{ disconnect: [mergeEventsWhere] }],
+				},
+			},
+			bills: { id: true },
+		},
+		deleteBillRejectEvents: {
+			__args: deleteArgs('BillRejectEvent'),
+			nodesDeleted: true,
+		},
+		deleteBillRoyalAssentEvents: {
+			__args: deleteArgs('BillRoyalAssentEvent'),
+			nodesDeleted: true,
+		},
+		deleteBillVoteEvents: {
+			__args: deleteArgs('BillVoteEvent'),
+			nodesDeleted: true,
+		},
+	});
+};
 
 async function handleSave() {
 	const { update: billUpdate, links } = getBillChanges();
@@ -314,7 +388,11 @@ async function handleSave() {
 
 	await Promise.all(updateLinkMutations(graphqlClient, links.updates));
 
-	for (const event of events.value) {
+	if (deletedEvents.value.length) {
+		await deleteEvents();
+	}
+
+	for (const event of events.value.filter(({ mode }) => !mode)) {
 		const originalEvent = billData.value?.events?.find(
 			(e) => e.id === event.id,
 		);
@@ -484,7 +562,11 @@ const { data: organizationList } = await useAsyncData(
 				:is-unchanged="!isDirty"
 				:pending-deletions
 				@save="guardSave(handleSave)"
-			/>
+			>
+				<UiExternalLink :href="howToUrl" class="w-fit">
+					อ่านวิธีตรวจสอบข้อมูลร่างกฎหมาย
+				</UiExternalLink>
+			</UiEntityHeader>
 		</template>
 
 		<form
@@ -495,7 +577,7 @@ const { data: organizationList } = await useAsyncData(
 				}
 			"
 		>
-			<div class="flex flex-col items-start gap-6 md:flex-row">
+			<div class="mt-3 flex flex-col items-start gap-6 md:flex-row">
 				<div class="flex-1 bg-white p-4">
 					<BillsDetail
 						:key="billData?.links?.map(({ id }) => id).join()"

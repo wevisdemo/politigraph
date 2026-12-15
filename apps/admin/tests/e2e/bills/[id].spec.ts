@@ -244,3 +244,137 @@ test('picking an event start date fills the end date, which can then be cleared 
 		{ billId: bill.id, eventId: event.id },
 	);
 });
+
+test('a deleted event can be undone, and is removed with its links on save', async ({
+	page,
+}) => {
+	const { createBills } = await gql(
+		page,
+		`mutation {
+			createBills(input: [{
+				${billFields(`ลบเหตุการณ์${Date.now()}`)}
+				events: {
+					BillEnactEvent: { create: [{ node: {
+						start_date: "2024-01-01", publish_status: UNPUBLISHED
+						links: { create: [{ node: { url: "https://example.com", note: "ลิงก์" } }] }
+					} }] }
+					BillRejectEvent: { create: [{ node: { start_date: "2024-02-01", reject_reason: "ตกไป", publish_status: UNPUBLISHED } }] }
+				}
+			}]) {
+				bills { id events { ... on BillEnactEvent { id links { id } } ... on BillRejectEvent { id } } }
+			}
+		}`,
+	);
+	const [bill] = createBills.bills;
+	const events = bill.events as { id: string; links?: { id: string }[] }[];
+	const enactEvent = events.find(({ links }) => links)!;
+	const rejectEvent = events.find(({ links }) => !links)!;
+
+	await page.goto(`/bills/${bill.id}`);
+	const enactRow = page
+		.locator('tbody tr')
+		.filter({ hasText: 'ประกาศเป็นกฎหมาย' });
+	const saveButton = page.getByRole('button', { name: 'Save Changes' });
+	await expect(saveButton).toBeDisabled();
+	await enactRow.getByRole('button', { name: 'ลบ' }).click();
+	await expect(enactRow).toHaveClass(/line-through/);
+	await enactRow.getByRole('button', { name: 'เรียกคืน' }).click();
+	await expect(enactRow).not.toHaveClass(/line-through/);
+	await expect(saveButton).toBeDisabled();
+
+	await enactRow.getByRole('button', { name: 'ลบ' }).click();
+	await saveChanges(page, { confirmDeletion: true });
+
+	const { billEnactEvents, billRejectEvents, links } = await gql(
+		page,
+		`query ($enactId: ID!, $rejectId: ID!, $linkId: ID!) {
+			billEnactEvents(where: { id: { eq: $enactId } }) { id }
+			billRejectEvents(where: { id: { eq: $rejectId } }) { id }
+			links(where: { id: { eq: $linkId } }) { id }
+		}`,
+		{
+			enactId: enactEvent.id,
+			rejectId: rejectEvent.id,
+			linkId: enactEvent.links![0].id,
+		},
+	);
+	expect(billEnactEvents).toEqual([]);
+	expect(billRejectEvents).toEqual([{ id: rejectEvent.id }]);
+	expect(links).toEqual([]);
+
+	await gql(
+		page,
+		`mutation ($billId: ID!, $eventId: ID!) {
+			deleteBills(where: { id: { eq: $billId } }) { nodesDeleted }
+			deleteBillRejectEvents(where: { id: { eq: $eventId } }) { nodesDeleted }
+		}`,
+		{ billId: bill.id, eventId: rejectEvent.id },
+	);
+});
+
+test('deleting a merge event unlinks it when shared with another bill, and removes it otherwise', async ({
+	page,
+}) => {
+	const title = `ลบรวม${Date.now()}`;
+	const mergeEvent = (startDate: string, otherBill = '') =>
+		`{ node: {
+			start_date: "${startDate}", total_merged_bills: 2, publish_status: UNPUBLISHED
+			${otherBill && `bills: { create: [{ node: { ${billFields(otherBill)} } }] }`}
+		} }`;
+	const { createBills } = await gql(
+		page,
+		`mutation {
+			createBills(input: [{
+				${billFields(title)}
+				events: { BillMergeEvent: { create: [
+					${mergeEvent('2024-01-01', `${title}-อื่น`)}
+					${mergeEvent('2024-02-01')}
+				] } }
+			}]) {
+				bills { id events { ... on BillMergeEvent { id bills { id } } } }
+			}
+		}`,
+	);
+	const [bill] = createBills.bills;
+	const events = bill.events as { id: string; bills: { id: string }[] }[];
+	const sharedEvent = events.find((e) => e.bills.length > 1)!;
+	const ownEvent = events.find((e) => e.bills.length === 1)!;
+	const otherBillId = sharedEvent.bills.find((b) => b.id !== bill.id)!.id;
+
+	await gql(
+		page,
+		`mutation ($billId: ID!, $eventId: ID!) {
+			updateBills(
+				where: { id: { eq: $billId } }
+				update: { main_bill_merge_events: [{ connect: [{ where: { node: { id: { eq: $eventId } } } }] }] }
+			) { bills { id } }
+		}`,
+		{ billId: bill.id, eventId: sharedEvent.id },
+	);
+
+	await page.goto(`/bills/${bill.id}`);
+	const mergeRows = page.locator('tbody tr').filter({ hasText: 'รวมร่าง' });
+	await mergeRows.nth(0).getByRole('button', { name: 'ลบ' }).click();
+	await mergeRows.nth(1).getByRole('button', { name: 'ลบ' }).click();
+	await saveChanges(page, { confirmDeletion: true });
+
+	const { billMergeEvents } = await gql(
+		page,
+		`query ($ids: [ID!]!) {
+			billMergeEvents(where: { id: { in: $ids } }) { id bills { id } main_bill { id } }
+		}`,
+		{ ids: [sharedEvent.id, ownEvent.id] },
+	);
+	expect(billMergeEvents).toEqual([
+		{ id: sharedEvent.id, bills: [{ id: otherBillId }], main_bill: null },
+	]);
+
+	await gql(
+		page,
+		`mutation ($billIds: [ID!]!, $eventId: ID!) {
+			deleteBills(where: { id: { in: $billIds } }) { nodesDeleted }
+			deleteBillMergeEvents(where: { id: { eq: $eventId } }) { nodesDeleted }
+		}`,
+		{ billIds: [bill.id, otherBillId], eventId: sharedEvent.id },
+	);
+});

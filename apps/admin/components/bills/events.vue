@@ -26,12 +26,13 @@ type RelationalFields =
 
 type StripRelational<T> = Omit<T, RelationalFields>;
 
-export type BillEventForm =
+export type BillEventForm = (
 	| StripRelational<BillEnactEvent>
 	| StripRelational<BillMergeEvent>
 	| StripRelational<BillRejectEvent>
 	| StripRelational<BillRoyalAssentEvent>
-	| StripRelational<BillVoteEvent>;
+	| StripRelational<BillVoteEvent>
+) & { mode?: 'deleted' };
 
 const props = defineProps<{
 	currentBillId: string;
@@ -40,6 +41,7 @@ const props = defineProps<{
 }>();
 
 const events = defineModel<BillEventForm[]>({ required: true });
+const { markDeleted, undoDeleted } = useStagedDeletion(events);
 
 const updateEvent = (index: number, key: string, value: unknown) => {
 	events.value = events.value.map((e, i) =>
@@ -58,7 +60,10 @@ const isEventComplete = (event: BillEventForm): boolean => {
 		return event.main_bill !== null;
 	}
 	if (event.__typename === 'BillVoteEvent') {
-		return event.vote_events !== undefined && event.vote_events.length > 0;
+		return (
+			isVoteEventOptional(event.classification) ||
+			(event.vote_events !== undefined && event.vote_events.length > 0)
+		);
 	}
 	return true;
 };
@@ -93,16 +98,16 @@ const isEventComplete = (event: BillEventForm): boolean => {
 							</UiTooltip>
 						</div>
 					</cv-data-table-heading>
+					<cv-data-table-heading heading="Actions" />
 				</template>
 				<template #data>
 					<cv-data-table-row
 						v-for="(event, index) in events"
 						:key="event.id"
 						:class="{
-							'[&>td]:bg-unsaved-bg!': isBillEventEdited(
-								props.originalEvents,
-								event,
-							),
+							'[&>td]:bg-unsaved-bg!':
+								event.mode || isBillEventEdited(props.originalEvents, event),
+							'line-through': event.mode === 'deleted',
 						}"
 					>
 						<cv-data-table-cell>
@@ -136,6 +141,14 @@ const isEventComplete = (event: BillEventForm): boolean => {
 						<cv-data-table-cell>
 							<UiStatusIcon v-if="isEventComplete(event)" kind="success" />
 							<UiStatusIcon v-else kind="warning" />
+						</cv-data-table-cell>
+						<cv-data-table-cell>
+							<UiStagedRowActions
+								:deleted="event.mode === 'deleted'"
+								:editable="false"
+								@delete="markDeleted(event.id)"
+								@undo="undoDeleted(event.id)"
+							/>
 						</cv-data-table-cell>
 						<template #expandedContent>
 							<div class="flex flex-col gap-4">
@@ -232,7 +245,7 @@ const isEventComplete = (event: BillEventForm): boolean => {
 					<ui-table-empty-state
 						v-if="!events.length"
 						message="No events"
-						:colspan="4"
+						:colspan="5"
 					/>
 				</template>
 			</cv-data-table>

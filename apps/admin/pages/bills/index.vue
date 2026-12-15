@@ -5,7 +5,9 @@ import {
 	type BillCreatorType,
 	type BillStatus,
 	type BillWhere,
+	type VoteEventType,
 } from '@politigraph/graphql/genql';
+import { voteEventOptionalTypes } from '~/constants/bill-event';
 import { formatDate } from '~/utils/date';
 
 definePageMeta({
@@ -19,6 +21,7 @@ useHead({
 type BillEvent = {
 	__typename?: unknown;
 	main_bill?: unknown;
+	classification?: VoteEventType | null;
 	vote_eventsConnection?: {
 		totalCount?: unknown;
 	};
@@ -129,6 +132,10 @@ const { data, status } = await useLazyAsyncData(
 						events: {
 							some: {
 								BillVoteEvent: {
+									OR: [
+										{ classification: { eq: null } },
+										{ NOT: { classification: { in: voteEventOptionalTypes } } },
+									],
 									vote_eventsConnection: {
 										aggregate: {
 											count: {
@@ -174,6 +181,7 @@ const { data, status } = await useLazyAsyncData(
 					},
 
 					on_BillVoteEvent: {
+						classification: true,
 						vote_events: {
 							votesConnection: {
 								totalCount: true,
@@ -258,6 +266,7 @@ const getEventCompleteness = (data: unknown[]) => {
 
 		if (
 			event.__typename === 'BillVoteEvent' &&
+			!isVoteEventOptional(event.classification) &&
 			event.vote_eventsConnection?.totalCount === 0
 		) {
 			return count - 1;

@@ -59,13 +59,12 @@ const issueGroups = computed(() => {
 	});
 });
 
-const reOcrIssueUrl = computed(
-	() =>
-		`https://github.com/wevisdemo/politigraph/issues/new?${new URLSearchParams({
-			template: 're-ocr.yml',
-			title: `[OCR ใหม่] ${props.voteEventTitle}`,
-			'vote-event-url': `${origin}/admin/vote-events/${props.voteEventId}`,
-		})}`,
+const reOcrIssueUrl = computed(() =>
+	newIssueUrl({
+		template: 're-ocr.yml',
+		title: `[OCR ใหม่] ${props.voteEventTitle}`,
+		'vote-event-url': `${origin}/admin/vote-events/${props.voteEventId}`,
+	}),
 );
 </script>
 

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { InformationSquareFilled16 } from '@carbon/icons-vue';
+
 interface BillMergeEventForm {
 	id: string;
 	main_bill?: { id: string } | null;
@@ -27,6 +29,18 @@ const sortedBills = computed(() => {
 const emit = defineEmits<{
 	update: [key: string, value: unknown];
 }>();
+
+const { origin } = useRequestURL();
+
+const issueUrl = computed(() =>
+	newIssueUrl({
+		template: 'bill-merged-event.yml',
+		'bill-name':
+			props.event.bills?.find(({ id }) => id === props.currentBillId)?.title ??
+			'',
+		'bill-url': `${origin}/admin/bills/${props.currentBillId}`,
+	}),
+);
 </script>
 
 <template>
@@ -77,5 +91,10 @@ const emit = defineEmits<{
 				</span>
 			</FormRadioInputWithDetails>
 		</cv-radio-group>
+		<p class="flex items-center gap-1 text-sm">
+			<InformationSquareFilled16 class="shrink-0" />
+			หากไม่มีร่างกฎหมายให้เลือก
+			<UiExternalLink :href="issueUrl">แจ้งปัญหา</UiExternalLink>
+		</p>
 	</div>
 </template>
