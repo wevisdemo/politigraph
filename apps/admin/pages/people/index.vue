@@ -207,11 +207,9 @@ const membershipOptions = [
 			</template>
 			<template #row="{ row }">
 				<cv-data-table-cell>
-					<a
-						:href="`/admin/people/${row.id}`"
-						class="w-full text-inherit hover:underline"
-						>{{ row.name }}</a
-					>
+					<UiVisitedLink :href="`/admin/people/${row.id}`">{{
+						row.name
+					}}</UiVisitedLink>
 				</cv-data-table-cell>
 				<cv-data-table-cell>
 					<div

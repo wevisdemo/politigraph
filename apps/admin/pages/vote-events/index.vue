@@ -304,11 +304,9 @@ const assemblyOptions = computed<FilterOption[]>(() => {
 			</template>
 			<template #row="{ row }">
 				<cv-data-table-cell>
-					<a
-						:href="`/admin/vote-events/${row.id}`"
-						class="w-full text-inherit hover:underline"
-						>{{ row.title }}</a
-					>
+					<UiVisitedLink :href="`/admin/vote-events/${row.id}`">{{
+						row.title
+					}}</UiVisitedLink>
 				</cv-data-table-cell>
 				<cv-data-table-cell class="text-nowrap">
 					{{ formatDate(row.start_date) }}

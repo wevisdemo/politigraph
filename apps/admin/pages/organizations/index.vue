@@ -128,11 +128,9 @@ const { data, status } = await useLazyAsyncData(
 			</template>
 			<template #row="{ row }">
 				<cv-data-table-cell>
-					<a
-						:href="`/admin/organizations/${row.id}`"
-						class="w-full text-inherit hover:underline"
-						>{{ row.name }}</a
-					>
+					<UiVisitedLink :href="`/admin/organizations/${row.id}`">{{
+						row.name
+					}}</UiVisitedLink>
 				</cv-data-table-cell>
 				<cv-data-table-cell>
 					<div

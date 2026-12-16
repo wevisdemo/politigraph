@@ -417,11 +417,9 @@ const isComplete = (data: unknown[]) => {
 			</template>
 			<template #row="{ row }">
 				<cv-data-table-cell>
-					<a
-						:href="`/admin/bills/${row.id}`"
-						class="w-full text-inherit hover:underline"
-						>{{ row.nickname != null ? row.nickname : row.title }}</a
-					>
+					<UiVisitedLink :href="`/admin/bills/${row.id}`">{{
+						row.nickname != null ? row.nickname : row.title
+					}}</UiVisitedLink>
 				</cv-data-table-cell>
 				<cv-data-table-cell class="text-nowrap">
 					{{ billType[row.status] }}
