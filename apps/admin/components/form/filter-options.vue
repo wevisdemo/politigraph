@@ -6,6 +6,7 @@ export type FilterOption = {
 	value: string;
 	helperText?: string;
 	class?: string;
+	icon?: 'success' | 'warning' | 'error';
 	children?: { label: string; value: string }[];
 };
 
@@ -56,12 +57,15 @@ const radioOptions = computed<FilterOption[]>(() => [
 					</div>
 				</details>
 				<div v-else class="mb-2 flex flex-col items-start" :class="opt.class">
-					<cv-radio-button
-						v-model="model"
-						:name="name"
-						:label="opt.label"
-						:value="opt.value"
-					/>
+					<div class="flex items-center gap-2">
+						<cv-radio-button
+							v-model="model"
+							:name="name"
+							:label="opt.label"
+							:value="opt.value"
+						/>
+						<UiStatusIcon v-if="opt.icon" :kind="opt.icon" />
+					</div>
 					<p
 						v-if="opt.helperText"
 						class="pl-6.5 text-xs"

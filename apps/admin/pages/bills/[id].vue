@@ -374,17 +374,16 @@ const deleteEvents = () => {
 async function handleSave() {
 	const { update: billUpdate, links } = getBillChanges();
 
-	if (hasChanges(billUpdate)) {
-		await graphqlClient.mutation({
-			updateBills: {
-				__args: {
-					where: { id: { eq: route.params.id as string } },
-					update: billUpdate,
-				},
-				bills: { id: true },
+	// Always set title, even unchanged: link and event mutations don't bump the bill's updated_at, but this does
+	await graphqlClient.mutation({
+		updateBills: {
+			__args: {
+				where: { id: { eq: route.params.id as string } },
+				update: { title: { set: form.title }, ...billUpdate },
 			},
-		});
-	}
+			bills: { id: true },
+		},
+	});
 
 	await Promise.all(updateLinkMutations(graphqlClient, links.updates));
 

@@ -7,8 +7,9 @@ import {
 	type BillWhere,
 	type VoteEventType,
 } from '@politigraph/graphql/genql';
+import type { FilterOption } from '~/components/form/filter-options.vue';
 import { voteEventOptionalTypes } from '~/constants/bill-event';
-import { formatDate } from '~/utils/date';
+import { formatDate, getLatestDate } from '~/utils/date';
 
 definePageMeta({
 	layout: 'admin-layout',
@@ -21,6 +22,7 @@ useHead({
 type BillEvent = {
 	__typename?: unknown;
 	main_bill?: unknown;
+	updated_at?: string | null;
 	classification?: VoteEventType | null;
 	vote_eventsConnection?: {
 		totalCount?: unknown;
@@ -28,6 +30,9 @@ type BillEvent = {
 };
 
 const graphqlClient = useGraphqlClient();
+
+const howToUrl =
+	'https://puwevis.notion.site/politigraphadmin#3e68d904e0de805588a7e8641b3ef11b';
 
 const billType: Record<string, string> = {
 	IN_PROGRESS: 'กำลังดำเนินการ',
@@ -43,10 +48,10 @@ const creatorType: Record<string, string> = {
 	UNKNOWN: 'อื่นๆ / ไม่พบข้อมูล',
 };
 
-const eventCompletenessType: Record<string, string> = {
-	DONE: 'มีข้อมูลครบถ้วน',
-	NEED_ACTIONS: 'ต้องแก้ไขเพิ่มเติม',
-};
+const eventCompletenessOptions: FilterOption[] = [
+	{ label: 'ข้อมูลสมบูรณ์', value: 'DONE', class: 'text-success' },
+	{ label: 'ข้อมูลไม่สมบูรณ์', value: 'NEED_ACTIONS', icon: 'warning' },
+];
 
 const statusOptions = Object.values(enumBillStatus).map((value) => ({
 	label: billType[value] ?? value,
@@ -56,9 +61,6 @@ const creatorTypeOptions = Object.values(enumBillCreatorType).map((value) => ({
 	label: creatorType[value] ?? value,
 	value,
 }));
-const eventCompletenessOptions = Object.entries(eventCompletenessType).map(
-	([value, label]) => ({ label, value }),
-);
 
 const {
 	filters,
@@ -66,6 +68,9 @@ const {
 	search,
 	debouncedSearch,
 	handleSearchChange,
+	sort,
+	columnOrders,
+	handleSort,
 	pagination,
 	offset,
 	queryKey,
@@ -75,6 +80,10 @@ const {
 		status: 'ALL',
 		creatorType: 'ALL',
 		eventCompleteness: 'ALL',
+	},
+	sort: {
+		keys: ['proposal_date', 'created_at', 'updated_at'],
+		default: { key: 'updated_at', order: 'descending' },
 	},
 });
 
@@ -163,7 +172,13 @@ const { data, status } = await useLazyAsyncData(
 			bills: {
 				__args: {
 					where,
-					sort: [{ updated_at: 'DESC' }, { created_at: 'DESC' }],
+					sort: [
+						{
+							[sort.value.key]:
+								sort.value.order === 'ascending' ? 'ASC' : 'DESC',
+						},
+						{ created_at: 'DESC' },
+					],
 					limit: pagination.value.pageSize,
 					offset: offset.value,
 				},
@@ -173,14 +188,22 @@ const { data, status } = await useLazyAsyncData(
 				title: true,
 				creator_type: true,
 				proposal_date: true,
+				created_at: true,
+				updated_at: true,
 				events: {
 					__typename: true,
 
+					on_BillEnactEvent: { updated_at: true },
+					on_BillRejectEvent: { updated_at: true },
+					on_BillRoyalAssentEvent: { updated_at: true },
+
 					on_BillMergeEvent: {
+						updated_at: true,
 						main_bill: { id: true },
 					},
 
 					on_BillVoteEvent: {
+						updated_at: true,
 						classification: true,
 						vote_events: {
 							votesConnection: {
@@ -283,6 +306,11 @@ const formatCompleteness = (data: unknown[]) => {
 	return `${validCount}/${total}`;
 };
 
+const formatLastUpdated = (updatedAt: string | null, events: BillEvent[]) =>
+	formatDate(
+		getLatestDate(updatedAt, ...events.map(({ updated_at }) => updated_at)),
+	) ?? '-';
+
 const isComplete = (data: unknown[]) => {
 	const { validCount, total } = getEventCompleteness(data);
 	return validCount === total;
@@ -290,15 +318,21 @@ const isComplete = (data: unknown[]) => {
 </script>
 
 <template>
-	<UiDatasetPage :breadcrumbs="[{ label: 'Bills' }]" title="Bills">
+	<UiDatasetPage :breadcrumbs="[{ label: 'Bills' }]">
+		<template #header>
+			<h1 class="mb-4 mt-4 font-normal">Bills</h1>
+			<UiExternalLink :href="howToUrl" class="mb-8 w-fit">
+				อ่านวิธีตรวจสอบข้อมูลร่างกฎหมาย
+			</UiExternalLink>
+		</template>
 		<template v-if="data" #sidebar>
 			<FormFilterPanel @reset="resetFilters">
 				<FormFilterOptions
-					v-model="filters.organization"
-					label="Propose in Representative Term"
+					v-model="filters.eventCompleteness"
+					label="Event Completeness"
 					type="radio"
-					name="bills-organization-filter"
-					:options="organizationsOption"
+					name="bills-event-completeness-filter"
+					:options="eventCompletenessOptions"
 				/>
 				<FormFilterOptions
 					v-model="filters.status"
@@ -308,18 +342,18 @@ const isComplete = (data: unknown[]) => {
 					:options="statusOptions"
 				/>
 				<FormFilterOptions
+					v-model="filters.organization"
+					label="Propose in Representative Term"
+					type="radio"
+					name="bills-organization-filter"
+					:options="organizationsOption"
+				/>
+				<FormFilterOptions
 					v-model="filters.creatorType"
 					label="Creator Type"
 					type="radio"
 					name="bills-creator-type-filter"
 					:options="creatorTypeOptions"
-				/>
-				<FormFilterOptions
-					v-model="filters.eventCompleteness"
-					label="Event Completeness"
-					type="radio"
-					name="bills-event-completeness-filter"
-					:options="eventCompletenessOptions"
 				/>
 			</FormFilterPanel>
 		</template>
@@ -333,6 +367,7 @@ const isComplete = (data: unknown[]) => {
 			:loading="status === 'pending'"
 			:initial-search-value="search"
 			@search="handleSearchChange"
+			@sort="handleSort"
 		>
 			<template #headings>
 				<cv-data-table-heading
@@ -342,14 +377,37 @@ const isComplete = (data: unknown[]) => {
 				/>
 				<cv-data-table-heading id="sb-status" heading="Status" />
 				<cv-data-table-heading id="sb-creator-type" heading="Creator Type" />
-				<cv-data-table-heading id="sb-proposal-date" heading="Proposal Date" />
-				<cv-data-table-heading id="sb-events-completeness">
+				<cv-data-table-heading
+					id="sb-proposal-date"
+					name="proposal_date"
+					heading="Proposal Date"
+					class="min-w-38"
+					:order="columnOrders.proposal_date ?? 'none'"
+					sortable
+				/>
+				<cv-data-table-heading
+					id="sb-created-at"
+					name="created_at"
+					heading="Created At"
+					class="min-w-36"
+					:order="columnOrders.created_at ?? 'none'"
+					sortable
+				/>
+				<cv-data-table-heading
+					id="sb-updated-at"
+					name="updated_at"
+					heading="Last Updated"
+					class="min-w-36"
+					:order="columnOrders.updated_at ?? 'none'"
+					sortable
+				/>
+				<cv-data-table-heading id="sb-events-completeness" class="px-4">
 					<div class="flex flex-row items-center gap-1">
 						Events
 						<UiTooltip>
 							<template #content>
 								<div class="-ml-2 flex flex-col py-1">
-									Event ที่มีข้อมูลครบถ้วน / ทั้งหมด
+									Event ที่ข้อมูลสมบูรณ์ / ทั้งหมด
 									<bills-event-completeness-remark class="ml-4" />
 								</div>
 							</template>
@@ -373,6 +431,12 @@ const isComplete = (data: unknown[]) => {
 				</cv-data-table-cell>
 				<cv-data-table-cell class="text-nowrap">
 					{{ formatDate(row.proposal_date) }}
+				</cv-data-table-cell>
+				<cv-data-table-cell class="text-nowrap">
+					{{ formatDate(row.created_at) }}
+				</cv-data-table-cell>
+				<cv-data-table-cell class="text-nowrap">
+					{{ formatLastUpdated(row.updated_at, row.events) }}
 				</cv-data-table-cell>
 				<cv-data-table-cell class="text-nowrap">
 					<p
