@@ -1,6 +1,6 @@
 name: แจ้ง OCR ใหม่
 description: Request a new OCR process for a vote event.
-title: '[OCR ใหม่] '
+title: '[OCR ใหม่] ชื่อมติ'
 labels: ['re-OCR']
 type: Task
 

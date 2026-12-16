@@ -1,18 +1,9 @@
 name: BillMergedEvent
 description: แจ้งกรณีไม่มีร่างกฎหมายให้เลือก
-title: '[BillMergedEvent] ไม่มีร่างกฏหมายให้เลือก'
+title: '[ไม่พบตัวเลือกใน BillMergedEvent] ชื่อร่าง'
 type: Task
 
 body:
-  - type: input
-    id: bill-name
-    attributes:
-      label: Bill name
-      description: ชื่อร่างกฎหมายที่เกี่ยวข้อง
-      placeholder: ชื่อร่างกฎหมาย
-    validations:
-      required: true
-
   - type: input
     id: bill-url
     attributes:

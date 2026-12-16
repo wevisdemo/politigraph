@@ -35,9 +35,7 @@ const { origin } = useRequestURL();
 const issueUrl = computed(() =>
 	newIssueUrl({
 		template: 'bill-merged-event.yml',
-		'bill-name':
-			props.event.bills?.find(({ id }) => id === props.currentBillId)?.title ??
-			'',
+		title: `[ไม่พบตัวเลือกใน BillMergedEvent] ${props.event.bills?.find(({ id }) => id === props.currentBillId)?.title ?? ''}`,
 		'bill-url': `${origin}/admin/bills/${props.currentBillId}`,
 	}),
 );

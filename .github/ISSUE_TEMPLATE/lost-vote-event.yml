@@ -1,6 +1,6 @@
 name: Lost Vote Event
 description: ดึงข้อมูลตกหล่นจากเว็บ msbis
-title: '[Vote Event] ดึงข้อมูลตกหล่นจากเว็บ msbis'
+title: '[ดึง VoteEvent ตกหล่นจาก msbis] ชื่อมติ'
 labels: ['Vote Event']
 type: Task
 
