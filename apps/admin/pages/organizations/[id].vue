@@ -99,12 +99,11 @@ const { data: organizationData, refresh: refreshOrganizationDetail } =
 							},
 						},
 						memberships: {
-							__args: {
-								sort: [{ end_date: 'DESC' }, { start_date: 'DESC' }],
-							},
 							id: true,
 							start_date: true,
 							end_date: true,
+							is_current: true,
+							order: true,
 							label: true,
 							province: true,
 							district_number: true,
@@ -130,11 +129,13 @@ const { data: organizationData, refresh: refreshOrganizationDetail } =
 					},
 					memberships: {
 						__args: {
-							sort: [{ end_date: 'DESC' }, { start_date: 'DESC' }],
+							sort: [{ order: 'DESC' }],
 						},
 						id: true,
 						start_date: true,
 						end_date: true,
+						is_current: true,
+						order: true,
 						post: {
 							id: true,
 							role: true,
@@ -189,6 +190,8 @@ const { data: organizationData, refresh: refreshOrganizationDetail } =
 						id: m.id,
 						start_date: m.start_date,
 						end_date: m.end_date,
+						is_current: m.is_current,
+						order: m.order,
 						label: m.label,
 						province: m.province,
 						district_number: m.district_number,

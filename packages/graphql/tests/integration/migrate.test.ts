@@ -95,7 +95,11 @@ describe('runMigrations', () => {
 			CREATE (:Vote {id: 'partyVote', voter_party: 'ปาร์ตี้'})
 			CREATE (:Vote {id: 'senateVote', voter_party: 'สมาชิกวุฒิสภา'})-[:VOTED_IN]->(ve)
 			CREATE (:Vote {id: 'noMatchVote', voter_party: 'ไม่มีพรรค'})
-			CREATE (:BillMergeEvent {id: 'merge', main_bill_id: 'b'}), (:BillMergeEvent {id: 'mergeMissing', main_bill_id: 'gone'})`,
+			CREATE (:BillMergeEvent {id: 'merge', main_bill_id: 'b'}), (:BillMergeEvent {id: 'mergeMissing', main_bill_id: 'gone'})
+			CREATE (member:Person {id: 'member'})
+			CREATE (member)-[:HELD]->(:Membership {id: 'ongoing', start_date: date('2018-01-01')})
+			CREATE (member)-[:HELD]->(:Membership {id: 'later', start_date: date('2020-01-01'), end_date: date('2021-01-01')})
+			CREATE (member)-[:HELD]->(:Membership {id: 'earliest', start_date: date('2019-01-01'), end_date: date('2020-01-01')})`,
 		);
 		await applyAll();
 		const afterFirstRun = await snapshot();
@@ -160,6 +164,20 @@ describe('runMigrations', () => {
 		).toEqual([
 			['merge', true, 'b', true],
 			['mergeMissing', true, null, false],
+		]);
+		const memberships = await run(
+			'MATCH (m:Membership) RETURN m.id AS id, m.is_current AS isCurrent, m.order AS order ORDER BY m.order',
+		);
+		expect(
+			memberships.records.map((r) => [
+				r.get('id'),
+				r.get('isCurrent'),
+				r.get('order').toNumber(),
+			]),
+		).toEqual([
+			['earliest', false, 1],
+			['later', false, 2],
+			['ongoing', true, 3],
 		]);
 		await applyAll();
 

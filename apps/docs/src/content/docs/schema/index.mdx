@@ -36,3 +36,11 @@ import SchemaGraph from '../../../components/schema-graph.vue';
 Relationship ใน **Schema** จะมีชื่อเรียกพร้อมกับทิศทางตามหัวลูกศรเพื่อให้เราเข้าใจความสัมพันธ์ เช่น `Post--IN--> Organization` ทำให้เราเข้าใจว่า **`Post`** "อยู่ใน" **`Organization`** แต่ในกระบวนการ Query ข้อมูล เราสามารถเข้าถึง Relationship ได้ทั้งสองฝั่งของลูกศร ยกตัวอย่างเช่น **`Post`** มี Property `organization` และ **`Organization`** มี Property `posts` ที่อ้างอิง Node ซึ่งอยู่อีกฝั่งของ Relationship นี้
 
 <QueryTabs query='query Organizations { organizations(where: { id: { eq: "คณะรัฐมนตรี-64" } }) { id name posts(where: { role: { eq: "นายกรัฐมนตรี" } }) { id label role organization { id name } } } }' />
+
+## วันที่
+
+วันที่ที่มีค่าเป็น _null_ หมายถึงไม่ทราบวันที่ ส่วนสถานะว่ายังไม่สิ้นสุดจะไม่ถูกตีความจากการไม่มีวันที่สิ้นสุด แต่จะแยกเป็นอีก Field สำหรับประเภทที่จำเป็น เช่น `is_current` ของ **`Membership`** ควรอ่านคำอธิบายของแต่ละ Field ว่า _null_ หมายถึงอะไร เพราะวันที่สิ้นสุดบางตัว (เช่น `Organization.dissolution_date`) ยังใช้ _null_ ทั้งในกรณียังไม่สิ้นสุดและไม่ทราบวันที่
+
+เมื่อเรียงลำดับตามวันที่จากมากไปน้อย ค่า _null_ จะอยู่ก่อน
+
+<QueryTabs query='query People { people(where: { firstname: { eq: "ชวน" }, lastname: { eq: "หลีกภัย" } }) { id name memberships(where: { is_current: { eq: true } }) { id start_date post { id label } } } }' />

@@ -10,6 +10,8 @@ import type { Ref } from 'vue';
 const membershipFields = [
 	'start_date',
 	'end_date',
+	'is_current',
+	'order',
 	'label',
 	'province',
 	'district_number',
@@ -53,10 +55,91 @@ export function useMembershipMutations(args: {
 		}
 	};
 
+	const fetchMemberMemberships = async (
+		type: 'Person' | 'Organization',
+		id: string | undefined,
+	) => {
+		if (!id) return [];
+		const query = {
+			__args: { where: { id: { eq: id } } },
+			memberships: {
+				id: true,
+				order: true,
+				start_date: true,
+				end_date: true,
+				is_current: true,
+			},
+		};
+
+		const [member] =
+			type === 'Person'
+				? (await graphqlClient.query({ people: query })).people
+				: (await graphqlClient.query({ organizations: query })).organizations;
+
+		return member?.memberships ?? [];
+	};
+
+	/**
+	 * Picks the order of a membership added from outside its member's list, shifting the member's later memberships down by one
+	 * @returns the order for the new membership
+	 */
+	const makeRoomForOrder = async (
+		member: { type: 'Person' | 'Organization'; id: string | undefined },
+		membership: MembershipProp,
+	) => {
+		const earliestFirst = (
+			await fetchMemberMemberships(member.type, member.id)
+		).toSorted((a, b) => (a.order ?? 0) - (b.order ?? 0));
+		const index = getInsertIndex(earliestFirst, membership);
+		const later = earliestFirst.slice(index);
+
+		if (later.length) {
+			await graphqlClient.mutation({
+				updateMemberships: {
+					__args: {
+						where: { id: { in: later.map(({ id }) => id) } },
+						update: { order: { add: 1 } },
+					},
+					memberships: { id: true },
+				},
+			});
+		}
+
+		return (earliestFirst[index - 1]?.order ?? 0) + 1;
+	};
+
+	/**
+	 * Moves up the later memberships of a member whose membership was deleted from outside its member's list
+	 */
+	const closeOrderGap = async ({
+		member,
+		memberType,
+		order,
+	}: OriginalMembership) => {
+		if (!member?.id || !memberType || order == null) return;
+		const later = (await fetchMemberMemberships(memberType, member.id)).filter(
+			(m) => m.order != null && m.order > order,
+		);
+		if (!later.length) return;
+
+		await graphqlClient.mutation({
+			updateMemberships: {
+				__args: {
+					where: { id: { in: later.map(({ id }) => id) } },
+					update: { order: { subtract: 1 } },
+				},
+				memberships: { id: true },
+			},
+		});
+	};
+
 	const buildMembershipMutations = (editableMemberships: MembershipProp[]) => {
-		const activeMemberships = editableMemberships.filter(
+		const remainingMemberships = editableMemberships.filter(
 			(m) => m.mode !== 'deleted',
 		);
+		const activeMemberships = args.memberId.value
+			? withRenumberedOrders(remainingMemberships.toSorted(byOrderDescending))
+			: remainingMemberships;
 
 		const changedMemberships = activeMemberships
 			.filter((m) => {
@@ -65,6 +148,8 @@ export function useMembershipMutations(args: {
 				return (
 					m.start_date !== orig.start_date ||
 					m.end_date !== orig.end_date ||
+					m.is_current !== orig.is_current ||
+					m.order !== orig.order ||
 					m.post?.id !== orig.post?.id ||
 					m.post?.organization?.id !== orig.post?.organization?.id ||
 					JSON.stringify(m.links) !== JSON.stringify(orig.links) ||
@@ -98,6 +183,15 @@ export function useMembershipMutations(args: {
 			});
 
 		const createMembership = async (membership: MembershipProp) => {
+			const member = membership.member?.id
+				? {
+						type: membership.memberType || 'Person',
+						id: membership.member.id,
+					}
+				: { type: args.memberType, id: args.memberId.value };
+			const order =
+				membership.order ?? (await makeRoomForOrder(member, membership));
+
 			const { createMemberships } = await graphqlClient.mutation({
 				createMemberships: {
 					__args: {
@@ -114,6 +208,8 @@ export function useMembershipMutations(args: {
 										: {}),
 								start_date: membership.start_date,
 								end_date: membership.end_date,
+								is_current: membership.is_current,
+								order,
 								links: {
 									create: membership.links.map(({ note, url }) => ({
 										node: { note, url },
@@ -126,12 +222,6 @@ export function useMembershipMutations(args: {
 				},
 			});
 			const membershipId = createMemberships.memberships[0]!.id;
-			const member = membership.member?.id
-				? {
-						type: membership.memberType || 'Person',
-						id: membership.member.id,
-					}
-				: { type: args.memberType, id: args.memberId.value };
 
 			try {
 				await Promise.all([
@@ -228,8 +318,8 @@ export function useMembershipMutations(args: {
 			...createdMembershipIds.values(),
 			...createdPosts.values(),
 
-			...deleteMemberships.map((membership) =>
-				graphqlClient.mutation({
+			...deleteMemberships.map(async (membership) => {
+				await graphqlClient.mutation({
 					deleteMemberships: {
 						__args: {
 							where: { id: { eq: membership.id } },
@@ -238,8 +328,9 @@ export function useMembershipMutations(args: {
 						nodesDeleted: true,
 						relationshipsDeleted: true,
 					},
-				}),
-			),
+				});
+				if (!args.memberId.value) await closeOrderGap(membership);
+			}),
 
 			...updatedMemberships.flatMap((membership) => {
 				const originalMembership = args.originalMemberships.value?.find(

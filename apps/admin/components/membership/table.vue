@@ -1,9 +1,8 @@
 <script lang="ts" setup>
-import { Add16, CheckmarkFilled16 } from '@carbon/icons-vue';
+import { Add16, CheckmarkFilled16, Draggable16 } from '@carbon/icons-vue';
 import { enumOrganizationType } from '@politigraph/graphql/genql';
 import type { OrganizationWithPostsOption } from '~/composables/use-organizations-with-posts-options';
-import type { MembershipProp } from '~/types/membership';
-import { formatDate } from '~/utils/date';
+import type { MembershipDates, MembershipProp } from '~/types/membership';
 import MembershipModal from './modal.vue';
 
 defineProps<{
@@ -35,6 +34,8 @@ const handleAddMembership = () => {
 		id: crypto.randomUUID(),
 		start_date: null,
 		end_date: null,
+		is_current: true,
+		order: null,
 		label: null,
 		district_number: null,
 		list_number: null,
@@ -50,13 +51,69 @@ const handleEditMembership = (data: MembershipProp) => {
 	showMembershipDetails.value = true;
 };
 
-const handleSaveMembership = (dates: {
-	start: string | null;
-	end: string | null;
-}) => {
-	if (isMembershipAddDisabled.value) return;
+const handleSaveMembership = (dates: MembershipDates) => {
+	if (isMembershipAddDisabled.value || !currentMembership.value) return;
 
-	editor.save({ start_date: dates.start || null, end_date: dates.end || null });
+	const { id } = currentMembership.value;
+	const isAdding = mode.value === 'add';
+
+	editor.save({
+		start_date: dates.start,
+		end_date: dates.end,
+		is_current: dates.isCurrent,
+	});
+
+	const added = memberships.value?.find((m) => m.id === id);
+	if (!isAdding || !added) return;
+
+	const earliestFirst = rows.value.filter((m) => m.id !== id).toReversed();
+	applyOrders(
+		earliestFirst
+			.toSpliced(getInsertIndex(earliestFirst, added), 0, added)
+			.toReversed(),
+	);
+};
+
+const rows = computed(() =>
+	(memberships.value ?? []).toSorted(byOrderDescending),
+);
+
+const draggedIndex = ref<number | null>(null);
+
+const applyOrders = (latestFirst: MembershipProp[]) => {
+	const orders = new Map(
+		withRenumberedOrders(latestFirst).map(({ id, order }) => [id, order]),
+	);
+
+	memberships.value = memberships.value?.map((m) => {
+		const order = orders.get(m.id) ?? m.order;
+		return order === m.order ? m : { ...m, order, mode: m.mode ?? 'edited' };
+	});
+};
+
+const moveMembership = (from: number, to: number) => {
+	const moved = rows.value[from];
+	if (!moved || from === to || to < 0 || to >= rows.value.length) return;
+
+	applyOrders(rows.value.toSpliced(from, 1).toSpliced(to, 0, moved));
+};
+
+const handleDragStart = (event: DragEvent, index: number) => {
+	draggedIndex.value = index;
+	event.dataTransfer?.setData('text/plain', String(index));
+	const row = (event.target as HTMLElement).closest('tr');
+	if (row) event.dataTransfer?.setDragImage(row, 0, 0);
+};
+
+const handleDrop = (index: number) => {
+	if (draggedIndex.value !== null) moveMembership(draggedIndex.value, index);
+	draggedIndex.value = null;
+};
+
+const handleMoveKey = async (index: number, step: number, id: string) => {
+	moveMembership(index, index + step);
+	await nextTick();
+	document.querySelector<HTMLElement>(`[data-drag-handle="${id}"]`)?.focus();
 };
 </script>
 
@@ -100,9 +157,11 @@ const handleSaveMembership = (dates: {
 			<template #data>
 				<template v-if="memberships.length">
 					<cv-data-table-row
-						v-for="m in memberships"
+						v-for="(m, index) in rows"
 						:key="m.id"
 						:class="editor.rowClass(m)"
+						@dragover.prevent
+						@drop.prevent="handleDrop(index)"
 					>
 						<cv-data-table-cell>
 							<a
@@ -117,7 +176,7 @@ const handleSaveMembership = (dates: {
 								}}{{ m.post?.organization?.name ?? '-' }}
 
 								<CheckmarkFilled16
-									v-if="m.end_date === null"
+									v-if="m.is_current"
 									class="mb-0.5 inline text-[#0043CE]"
 								/>
 							</a>
@@ -126,20 +185,38 @@ const handleSaveMembership = (dates: {
 							<p class="text-sm">{{ m.post?.role ?? '-' }}</p>
 						</cv-data-table-cell>
 						<cv-data-table-cell>
-							<p class="text-sm">
-								{{ formatDate(m.start_date ?? '') ?? '-' }}
-							</p>
+							<p class="text-sm">{{ formatMembershipStart(m) }}</p>
 						</cv-data-table-cell>
 						<cv-data-table-cell>
-							<p class="text-sm">{{ formatDate(m.end_date ?? '') ?? '-' }}</p>
+							<p class="text-sm">{{ formatMembershipEnd(m) }}</p>
 						</cv-data-table-cell>
 						<cv-data-table-cell>
-							<UiStagedRowActions
-								:deleted="m.mode === 'deleted'"
-								@edit="handleEditMembership(m)"
-								@delete="markDeleted(m.id)"
-								@undo="undoDeleted(m.id)"
-							/>
+							<div class="flex items-center gap-2">
+								<UiStagedRowActions
+									:deleted="m.mode === 'deleted'"
+									@edit="handleEditMembership(m)"
+									@delete="markDeleted(m.id)"
+									@undo="undoDeleted(m.id)"
+								/>
+								<UiTooltip
+									v-if="m.mode !== 'deleted'"
+									tip="ลากขึ้น-ลง เพื่อเรียงลำดับใหม่"
+								>
+									<button
+										type="button"
+										draggable="true"
+										class="flex cursor-grab p-2"
+										aria-label="เรียงลำดับใหม่ (ลูกศรขึ้นหรือลง)"
+										:data-drag-handle="m.id"
+										@dragstart="handleDragStart($event, index)"
+										@dragend="draggedIndex = null"
+										@keydown.up.prevent="handleMoveKey(index, -1, m.id)"
+										@keydown.down.prevent="handleMoveKey(index, 1, m.id)"
+									>
+										<Draggable16 />
+									</button>
+								</UiTooltip>
+							</div>
 						</cv-data-table-cell>
 					</cv-data-table-row>
 				</template>

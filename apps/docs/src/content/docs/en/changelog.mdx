@@ -7,6 +7,21 @@ This page lists every change that affects how a client uses the API: the GraphQL
 
 When a client-visible field is renamed or removed, the old field is kept for a while with the GraphQL `@deprecated` directive wherever possible, and its removal appears as a later entry on this page. Relationship fields are the exception: they cannot coexist with their replacement, so renaming one is listed under `Breaking` right away.
 
+## 2026-12-21
+
+A null date now means the date is unknown. Whether a membership is still ongoing moves to its own field, since an ended membership may have no known end date. See [Dates](/en/schema/#dates).
+
+**Breaking**
+
+- `Membership.start_date` becomes nullable (`Date`): `null` means the membership started on an unknown date
+- `Membership.end_date: null` no longer means the membership is ongoing, it may also have ended on an unknown date. Filter ongoing memberships with `is_current: { eq: true }` instead
+- `createMemberships` requires `is_current`
+
+**Added**
+
+- `Membership.is_current: Boolean!`, true while the membership is ongoing
+- `Membership.order: Int`, the position of a membership among its member's memberships from the earliest, also when their dates are unknown
+
 ## 2026-11-11
 
 Relationship fields that always point to one node change from lists to single, nullable fields, so the schema states the cardinality. In mutations, a single field can only create or delete the related node; to connect, disconnect or update an existing node, use the list field on the other side.

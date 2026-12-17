@@ -53,11 +53,13 @@ const { data: peopleData, refresh: refreshPeopleDetail } =
 				},
 				memberships: {
 					__args: {
-						sort: [{ end_date: 'DESC' }, { start_date: 'DESC' }],
+						sort: [{ order: 'DESC' }],
 					},
 					id: true,
 					start_date: true,
 					end_date: true,
+					is_current: true,
+					order: true,
 					post: {
 						id: true,
 						role: true,

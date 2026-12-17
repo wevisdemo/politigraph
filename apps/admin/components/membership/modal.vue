@@ -2,7 +2,7 @@
 import { enumOrganizationType } from '@politigraph/graphql/genql';
 import type { OrganizationWithPostsOption } from '~/composables/use-organizations-with-posts-options';
 import type { PeopleOption } from '~/composables/use-people-options';
-import type { MembershipProp } from '~/types/membership';
+import type { MembershipDates, MembershipProp } from '~/types/membership';
 import { RepresentativeLabel } from '~/types/membership';
 
 type FixedPost = {
@@ -37,7 +37,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
 	'update:visible': [value: boolean];
-	save: [dates: { start: string | null; end: string | null }];
+	save: [dates: MembershipDates];
 	cancel: [];
 	'member-type-change': [type: 'Person' | 'Organization'];
 }>();
@@ -88,14 +88,20 @@ const getPostOptionsForOrg = (orgId: string) => {
 };
 
 const dateFields = [
-	{ key: 'start' as const, label: 'Start*' },
-	{ key: 'end' as const, label: 'End' },
+	{
+		key: 'start' as const,
+		label: 'Start Date*',
+		unknownLabel: 'ไม่ทราบวันที่เริ่ม',
+	},
+	{ key: 'end' as const, label: 'End Date', unknownLabel: 'ไม่ทราบวันที่สิ้นสุด' },
 ];
 
 const modalDate = ref<{ start: string | null; end: string | null }>({
 	start: null,
 	end: null,
 });
+
+const unknownDate = ref({ start: false, end: false });
 
 watch(
 	() => props.membership,
@@ -104,19 +110,33 @@ watch(
 			start: m?.start_date ?? null,
 			end: m?.end_date ?? null,
 		};
+		unknownDate.value = {
+			start: props.mode === 'edit' && !m?.start_date,
+			end: !!m && !m.is_current && !m.end_date,
+		};
 	},
 );
+
+const setUnknownDate = (key: 'start' | 'end', unknown: boolean) => {
+	unknownDate.value[key] = unknown;
+	if (unknown) modalDate.value[key] = null;
+};
 
 const handleCancel = () => {
 	emit('cancel');
 	emit('update:visible', false);
 };
 
-const isSaveDisabled = computed(() => props.disabled || !modalDate.value.start);
+const isSaveDisabled = computed(
+	() => props.disabled || (!modalDate.value.start && !unknownDate.value.start),
+);
 
 const handleSave = () => {
 	if (isSaveDisabled.value) return;
-	emit('save', { ...modalDate.value });
+	emit('save', {
+		...modalDate.value,
+		isCurrent: !modalDate.value.end && !unknownDate.value.end,
+	});
 	emit('update:visible', false);
 };
 
@@ -305,17 +325,6 @@ const handleOrgMemberChange = (selectedValue: string) => {
 						auto-highlight
 						@change="(event: string) => handleOrgMemberChange(event)"
 					/>
-
-					<div class="flex w-1/2 gap-5">
-						<FormDatePicker
-							v-for="field in dateFields"
-							:key="field.key"
-							v-model="modalDate[field.key]"
-							:label="field.label"
-							class="membership-datepicker"
-							clearable
-						/>
-					</div>
 				</div>
 
 				<template v-else>
@@ -370,19 +379,51 @@ const handleOrgMemberChange = (selectedValue: string) => {
 								@change="(event: string) => handleRoleInput(event)"
 							/>
 						</div>
+					</div>
+				</template>
 
-						<div class="flex w-1/2 gap-5">
+				<div class="flex flex-col gap-3">
+					<div class="flex w-full gap-5">
+						<div
+							v-for="field in dateFields"
+							:key="field.key"
+							class="relative w-1/2"
+						>
 							<FormDatePicker
-								v-for="field in dateFields"
-								:key="field.key"
 								v-model="modalDate[field.key]"
 								:label="field.label"
+								:disabled="unknownDate[field.key]"
 								class="membership-datepicker"
 								clearable
 							/>
+							<div class="absolute right-0 top-0 flex items-center gap-2">
+								<cv-toggle
+									:model-value="unknownDate[field.key]"
+									:label="field.unknownLabel"
+									value="unknown"
+									class="unknown-date-toggle"
+									:form-item="false"
+									small
+									hide-label
+									@update:model-value="
+										(unknown: boolean) => setUnknownDate(field.key, unknown)
+									"
+								/>
+								<span
+									class="cursor-pointer text-xs text-[#525252]"
+									aria-hidden="true"
+									@click="setUnknownDate(field.key, !unknownDate[field.key])"
+								>
+									ไม่ทราบวันที่
+								</span>
+							</div>
 						</div>
 					</div>
-				</template>
+					<p class="text-xs text-[#525252]">
+						หมายเหตุ: การเลือก 'ไม่ทราบวันที่' หมายถึงมีการเริ่มต้นหรือสิ้นสุดสมาชิกภาพแล้ว
+						แต่ไม่ทราบวันที่ ส่วนการเว้นว่าง หมายถึง ยังไม่มีการสิ้นสุดสมาชิกภาพ
+					</p>
+				</div>
 
 				<template
 					v-if="
@@ -478,12 +519,19 @@ const handleOrgMemberChange = (selectedValue: string) => {
 </template>
 
 <style scoped>
-:deep(.membership-modal .bx--modal-header) {
-	padding-bottom: 10px;
-}
-
+:deep(.membership-datepicker .bx--date-picker),
+:deep(.membership-datepicker .bx--date-picker-container),
 :deep(.membership-datepicker .bx--date-picker__input) {
 	width: 100% !important;
+}
+
+:deep(.unknown-date-toggle .bx--toggle__switch) {
+	margin-top: 0;
+}
+
+:deep(.unknown-date-toggle .bx--toggle__text--off),
+:deep(.unknown-date-toggle .bx--toggle__text--on) {
+	display: none;
 }
 
 :deep(

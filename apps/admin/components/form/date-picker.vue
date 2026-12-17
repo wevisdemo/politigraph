@@ -7,6 +7,7 @@ const props = withDefaults(
 		label?: string;
 		placeholder?: string;
 		clearable?: boolean;
+		disabled?: boolean;
 	}>(),
 	{ modelValue: null, label: '', placeholder: undefined },
 );
@@ -33,11 +34,12 @@ const handleInputChange = (event: Event) => {
 			:placeholder="placeholder"
 			:model-value="modelValue ?? ''"
 			:cal-options="{ dateFormat: 'Y-m-d' }"
+			:disabled="disabled"
 			@update:model-value="handleUpdate"
 			@change="handleInputChange"
 		/>
 		<button
-			v-if="clearable && modelValue"
+			v-if="clearable && modelValue && !disabled"
 			type="button"
 			class="absolute bottom-3 right-10 flex size-4 cursor-pointer"
 			@click="emit('update:modelValue', null)"

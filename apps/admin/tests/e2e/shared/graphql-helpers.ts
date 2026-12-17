@@ -174,19 +174,23 @@ export async function createTestMembership(
 	memberId: string,
 	postId: string,
 	memberType: 'Person' | 'Organization' = 'Person',
-	dates?: { start_date?: string; end_date?: string },
+	fields?: { start_date?: string; end_date?: string; order?: number },
 ) {
-	const startDate = dates?.start_date ?? '2020-01-01';
-	const endDate = dates?.end_date;
+	const endDate = fields?.end_date ?? null;
 
 	const { createMemberships } = await gql(
 		page,
-		`mutation CreateTestMembership($startDate: Date!, $endDate: Date) {
-			createMemberships(input: [{ start_date: $startDate, end_date: $endDate }]) {
+		`mutation CreateTestMembership($startDate: Date, $endDate: Date, $isCurrent: Boolean!, $order: Int) {
+			createMemberships(input: [{ start_date: $startDate, end_date: $endDate, is_current: $isCurrent, order: $order }]) {
 				memberships { id }
 			}
 		}`,
-		{ startDate, endDate: endDate ?? null },
+		{
+			startDate: fields?.start_date ?? '2020-01-01',
+			endDate,
+			isCurrent: !endDate,
+			order: fields?.order ?? null,
+		},
 	);
 	const membership = createMemberships.memberships[0] as { id: string };
 

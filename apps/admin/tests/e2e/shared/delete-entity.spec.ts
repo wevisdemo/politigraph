@@ -47,6 +47,7 @@ test.describe('Delete entity', () => {
 					other_names: { AlternatePersonName: { create: [{ node: { firstname: "อื่น", lastname: "ชื่อ" } }] } }
 					memberships: { create: [{ node: {
 						start_date: "2020-01-01"
+						is_current: true
 						links: ${LINK}
 						post: { create: { node: { role: "ทดสอบ" } } }
 					} }] }
@@ -140,6 +141,7 @@ test.describe('Delete entity', () => {
 						role: "ทดสอบ"
 						memberships: { create: [{ node: {
 							start_date: "2020-01-01"
+							is_current: true
 							links: ${LINK}
 							member: { Person: { create: { node: {
 								prefix: "นาย", firstname: "สมาชิก", lastname: "ทดสอบ", publish_status: UNPUBLISHED
@@ -148,6 +150,7 @@ test.describe('Delete entity', () => {
 					} }] }
 					memberships: { create: [{ node: {
 						start_date: "2020-01-01"
+						is_current: true
 						post: { create: { node: { role: "พรรคร่วม" } } }
 					} }] }
 				}]) {

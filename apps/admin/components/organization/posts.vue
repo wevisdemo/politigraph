@@ -1,9 +1,9 @@
 <script lang="ts" setup>
-import { Add16 } from '@carbon/icons-vue';
+import { Add16, CheckmarkFilled16 } from '@carbon/icons-vue';
 import type { Post } from '@politigraph/graphql/genql';
 import type { PeopleOption } from '~/composables/use-people-options';
 import { useToastNotification } from '~/composables/use-toast-notification';
-import type { MembershipProp } from '~/types/membership';
+import type { MembershipDates, MembershipProp } from '~/types/membership';
 import { formatDate, parseDate, serializeDate } from '~/utils/date';
 import MembershipModal from '../membership/modal.vue';
 
@@ -122,12 +122,11 @@ const loadRelatedMemberships = async (postId: string) => {
 				},
 				id: true,
 				memberships: {
-					__args: {
-						sort: [{ end_date: 'DESC' }, { start_date: 'DESC' }],
-					},
 					id: true,
 					start_date: true,
 					end_date: true,
+					is_current: true,
+					order: true,
 					label: true,
 					province: true,
 					district_number: true,
@@ -163,6 +162,8 @@ const loadRelatedMemberships = async (postId: string) => {
 				id: string;
 				start_date: string | null;
 				end_date: string | null;
+				is_current: boolean;
+				order: number | null;
 				label: string | null;
 				province: string | null;
 				district_number: number | null;
@@ -182,6 +183,8 @@ const loadRelatedMemberships = async (postId: string) => {
 					id: m.id,
 					start_date: m.start_date,
 					end_date: m.end_date,
+					is_current: m.is_current,
+					order: m.order,
 					label: m.label,
 					province: m.province,
 					district_number: m.district_number,
@@ -219,6 +222,8 @@ const handleAddPostMembership = () => {
 		id: crypto.randomUUID(),
 		start_date: p.start_date ?? serializeDate(new Date()),
 		end_date: p.end_date ?? null,
+		is_current: !p.end_date,
+		order: null,
 		label: null,
 		district_number: null,
 		list_number: null,
@@ -244,20 +249,22 @@ const handleEditPostMembership = (m: MembershipProp) => {
 	showPostMembershipModal.value = true;
 };
 
-const handleSavePostMembership = (dates: {
-	start: string | null;
-	end: string | null;
-}) => {
+const handleSavePostMembership = (dates: MembershipDates) => {
 	if (isPostMembershipAddDisabled.value) return;
 
 	postMembershipEditor.save({
-		start_date: dates.start || null,
-		end_date: dates.end || null,
+		start_date: dates.start,
+		end_date: dates.end,
+		is_current: dates.isCurrent,
 	});
 };
 
 const activePostMemberships = computed(() =>
 	postMemberships.value.filter((m) => m.mode !== 'deleted'),
+);
+
+const sortedPostMemberships = computed(() =>
+	postMemberships.value.toSorted(byCurrentThenLatestStart),
 );
 
 watch(
@@ -435,22 +442,24 @@ watch(
 							<template #data>
 								<template v-if="postMemberships.length">
 									<cv-data-table-row
-										v-for="m in postMemberships"
+										v-for="m in sortedPostMemberships"
 										:key="m.id"
 										:class="postMembershipEditor.rowClass(m)"
 									>
 										<cv-data-table-cell class="w-1/2">
-											<p class="text-sm">{{ m.member?.name ?? '-' }}</p>
-										</cv-data-table-cell>
-										<cv-data-table-cell class="w-1/6">
 											<p class="text-sm">
-												{{ formatDate(m.start_date ?? '') ?? '-' }}
+												{{ m.member?.name ?? '-' }}
+												<CheckmarkFilled16
+													v-if="m.is_current"
+													class="mb-0.5 inline text-[#0043CE]"
+												/>
 											</p>
 										</cv-data-table-cell>
 										<cv-data-table-cell class="w-1/6">
-											<p class="text-sm">
-												{{ formatDate(m.end_date ?? '') ?? '-' }}
-											</p>
+											<p class="text-sm">{{ formatMembershipStart(m) }}</p>
+										</cv-data-table-cell>
+										<cv-data-table-cell class="w-1/6">
+											<p class="text-sm">{{ formatMembershipEnd(m) }}</p>
 										</cv-data-table-cell>
 										<cv-data-table-cell class="w-1/6">
 											<UiStagedRowActions
@@ -520,14 +529,6 @@ watch(
 </template>
 
 <style scoped>
-:deep(.membership-modal .bx--modal-header) {
-	padding-bottom: 10px;
-}
-
-:deep(.membership-datepicker .bx--date-picker__input) {
-	width: 100% !important;
-}
-
 :deep(.post-modal .bx--btn--icon-only) {
 	min-height: 0;
 	padding: 0;

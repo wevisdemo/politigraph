@@ -42,7 +42,7 @@ type Organization @node {
 	"""
 	founding_date: Date
 	"""
-	วันที่ปิดตัวหรือหมดวาระ
+	วันที่ปิดตัวหรือหมดวาระ ค่าว่างหมายถึงยังไม่ปิดตัว หรือไม่ทราบวันที่
 	"""
 	dissolution_date: Date
 	"""

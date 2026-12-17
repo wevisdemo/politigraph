@@ -5,10 +5,18 @@ export enum RepresentativeLabel {
 
 export type MembershipMode = 'new' | 'edited' | 'deleted';
 
+export type MembershipDates = {
+	start: string | null;
+	end: string | null;
+	isCurrent: boolean;
+};
+
 export type MembershipProp = {
 	id: string;
 	start_date: string | null;
 	end_date: string | null;
+	is_current: boolean;
+	order: number | null;
 	label: string | null;
 	district_number: number | null;
 	list_number: number | null;

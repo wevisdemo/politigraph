@@ -234,6 +234,77 @@ describeMembership(
 			await expect(refreshedRows.first()).toContainText('2568');
 		});
 
+		test('mark dates unknown, reorder and delete memberships then persist via Save Changes', async ({
+			page,
+		}) => {
+			const { personId, postId } = ids();
+			const earliest = await createTestMembership(
+				page,
+				personId,
+				postId,
+				'Person',
+				{ start_date: '2018-01-01', end_date: '2019-01-01', order: 1 },
+			);
+			const earlier = await createTestMembership(
+				page,
+				personId,
+				postId,
+				'Person',
+				{ start_date: '2020-01-01', end_date: '2021-01-01', order: 2 },
+			);
+			const later = await createTestMembership(
+				page,
+				personId,
+				postId,
+				'Person',
+				{ start_date: '2022-01-01', order: 3 },
+			);
+			seededMembershipIds.push(earliest.id, earlier.id, later.id);
+
+			await page.goto(`people/${personId}`);
+			await waitForMembershipTable(page);
+			const rows = getMembershipRows(page);
+			await expect(rows.nth(1)).toContainText('2563');
+
+			await openEditMembershipModal(page, 1);
+			const modal = page.locator(MEMBERSHIP_MODAL);
+			await modal.locator('label[aria-label="ไม่ทราบวันที่เริ่ม"]').click();
+			await modal.locator('label[aria-label="ไม่ทราบวันที่สิ้นสุด"]').click();
+			await saveMembershipModal(page);
+			await expect(rows.nth(1)).toContainText('ไม่มีข้อมูล');
+
+			await rows.last().getByRole('button', { name: 'ลบ' }).click();
+			await rows.nth(1).locator('[data-drag-handle]').press('ArrowUp');
+			await expect(rows.first()).toContainText('ไม่มีข้อมูล');
+			await saveChanges(page, { confirmDeletion: true });
+
+			const { people } = await gql(
+				page,
+				`query ($id: ID!) {
+					people(where: { id: { eq: $id } }) {
+						memberships(sort: [{ order: DESC }]) { id start_date end_date is_current order }
+					}
+				}`,
+				{ id: personId },
+			);
+			expect(people[0].memberships).toEqual([
+				{
+					id: earlier.id,
+					start_date: null,
+					end_date: null,
+					is_current: false,
+					order: 2,
+				},
+				{
+					id: later.id,
+					start_date: '2022-01-01',
+					end_date: null,
+					is_current: true,
+					order: 1,
+				},
+			]);
+		});
+
 		test('delete membership with its links then persist via Save Changes', async ({
 			page,
 		}) => {

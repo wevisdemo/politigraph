@@ -36,3 +36,11 @@ For example, we have these people with first-name starting with _"Nat"_ represen
 Relationship in **schema** will have a name with arrow direction for human interpretation such as `Post--IN--> Organization` meaning **`Post`** is "in" an **`Organization`** But in the query process, either nodes at the both end can be queried from each other. For example, **`Post`** has property `organization` and **`Organization`** has property `posts` that refer to each other node of this relationship.
 
 <QueryTabs query='query Organizations { organizations(where: { id: { eq: "คณะรัฐมนตรี-64" } }) { id name_en posts(where: { role: { eq: "นายกรัฐมนตรี" } }) { id label role organization { id name } } } }' />
+
+## Dates
+
+A date that is _null_ means the date is unknown. Whether something is still ongoing is never implied by a missing end date: types that need it have a separate field, such as `is_current` on **`Membership`**. Read each field's description for what _null_ means there, as some end dates (for example `Organization.dissolution_date`) still use _null_ for both "not ended" and "unknown".
+
+When sorting by a date in descending order, _null_ values come first.
+
+<QueryTabs query='query People { people(where: { firstname_en: { eq: "Chuan" }, lastname_en: { eq: "Leekpai" } }) { id name_en memberships(where: { is_current: { eq: true } }) { id start_date post { id label } } } }' />

@@ -10,6 +10,7 @@ Schemas and custom resolvers implementation
 - [Tech Stack](#tech-stack)
 - [Code layout](#code-layout)
 - [Deprecating a client-visible field](#deprecating-a-client-visible-field)
+- [Date fields](#date-fields)
 - [Neo4j migrations](#neo4j-migrations)
 - [Scripts](#scripts)
 
@@ -47,6 +48,17 @@ voter_name: String @deprecated(reason: "Use `voter_name_raw` instead.")
 The directive stays in the generated schema, so it shows up in the playground, in `/schema.graphql`, and in GenQL clients. Remove the field in a later commit and record both the deprecation and the removal in `apps/docs/src/content/docs/en/changelog.mdx`.
 
 A `@relationship` field cannot be renamed this way. Keeping the old name alongside the new one means two fields sharing a relationship type and direction, which the Neo4j GraphQL library rejects at build time, and `@deprecated` does not exempt them. Such a rename is a breaking change in a single commit — record it under `### Breaking` with the replacement field named.
+
+## Date fields
+
+A `null` date means the date is unknown. Whether something is still ongoing is never implied by a `null` end date: when that matters for a type, it gets a separate positive Boolean such as `Membership.is_current`, so an ended membership with an unknown end date stays distinguishable from an ongoing one. Types with no such case yet (Organization, Post, alternate names, Person) still use `null` for both meanings, and their field descriptions say so.
+
+To add the flag to another type, follow `Membership.is_current`:
+
+1. Add `is_current: Boolean!` without a default, so every client creating the type has to set it
+2. Backfill it in a migration with `is_current = end IS NULL`
+3. Keep it false whenever the end date is set, in the admin form that edits it
+4. Record it as breaking in the changelog, since `null` stops meaning ongoing
 
 ## Neo4j migrations
 

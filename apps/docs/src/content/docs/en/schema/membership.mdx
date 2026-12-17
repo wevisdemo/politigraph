@@ -20,14 +20,16 @@ The relationship between a person and an organization is described by nodes in t
 
 For example, if we want to know what positions _Chuan Leekpai_ has held in which organizations.
 
-<QueryTabs query='query People { people(where: { firstname_en: { eq: "Chuan" }, lastname_en: { eq: "Leekpai" } }) { id name_en memberships { id label start_date end_date post { id label organization { id name_en name classification } } } } }' />
+<QueryTabs query='query People { people(where: { firstname_en: { eq: "Chuan" }, lastname_en: { eq: "Leekpai" } }) { id name_en memberships(sort: [{ order: DESC }]) { id label start_date end_date is_current post { id label organization { id name_en name classification } } } } }' />
+
+Some membership dates are not publicly known, in which case `start_date` or `end_date` is _null_. Use `is_current` to tell an ongoing membership from one that ended on an unknown date, and `order` to sort a member's memberships when their dates are unknown.
 
 Because the graph database connects all nodes, we can start a query from any node. For example, if we want to know who has ever held the position of _leader_ of the _Pheu Thai Party_, we can start the query from **`Post`**.
 
-<QueryTabs query='query Posts { posts(where: { role: { eq: "หัวหน้าพรรคการเมือง" }, organization: { id: { eq: "พรรคเพื่อไทย" } } }) { id label role organization { id name_en name } memberships { id start_date end_date member { ... on Person { id name_en } } } } }' />
+<QueryTabs query='query Posts { posts(where: { role: { eq: "หัวหน้าพรรคการเมือง" }, organization: { id: { eq: "พรรคเพื่อไทย" } } }) { id label role organization { id name_en name } memberships { id start_date end_date is_current member { ... on Person { id name_en } } } } }' />
 
 ## Government and Opposition parties
 
 We model "Government parties (พรรคฝ่ายรัฐบาล)" and "Opposition parties (พรรคฝ่ายค้าน)" as a **`Post`** in the cabinet organization.
 
-<QueryTabs query='query Organizations { organizations(where: { id: { eq: "คณะรัฐมนตรี-63" } }) { id name_en posts(where: { role: { startsWith: "พรรคฝ่าย" } }) { id label role memberships { id start_date end_date member { ... on Organization { id name } } } } } }' />
+<QueryTabs query='query Organizations { organizations(where: { id: { eq: "คณะรัฐมนตรี-63" } }) { id name_en posts(where: { role: { startsWith: "พรรคฝ่าย" } }) { id label role memberships { id start_date end_date is_current member { ... on Organization { id name } } } } } }' />

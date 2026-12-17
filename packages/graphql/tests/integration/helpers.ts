@@ -257,6 +257,7 @@ export async function seedMembership(
 		`CREATE (m:Membership {
 			id: $id,
 			start_date: date($start_date),
+			is_current: true,
 			created_at: datetime(),
 			updated_at: datetime()
 		})

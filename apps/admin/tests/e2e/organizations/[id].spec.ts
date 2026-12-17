@@ -552,13 +552,24 @@ test.describe('Organization Detail - Post Membership CRUD', () => {
 		await deleteTestOrganization(page, newParty.id);
 	});
 
-	test('delete membership from post and persist', async ({ page }) => {
+	test('delete membership from post and persist, moving up the member’s later memberships', async ({
+		page,
+	}) => {
 		const membership = await createTestMembership(
 			page,
 			orgId,
 			postId,
 			'Organization',
+			{ start_date: '2019-01-01', order: 1 },
 		);
+		const later = await createTestMembership(
+			page,
+			orgId,
+			postId,
+			'Organization',
+			{ start_date: '2020-01-01', order: 2 },
+		);
+		seededMembershipIds.push(later.id);
 
 		await page.goto(`organizations/${orgId}`);
 		await waitForOrganizationDetail(page);
@@ -566,16 +577,21 @@ test.describe('Organization Detail - Post Membership CRUD', () => {
 		await openPostEditModal(page, getPostRows(page).first());
 
 		const pmRows = getPostMembershipRows(page);
-		await expect(pmRows).toHaveCount(1);
-		await pmRows.first().getByRole('button', { name: 'ลบ' }).click();
-		await expect(pmRows.first()).toHaveClass(/line-through/);
+		await expect(pmRows).toHaveCount(2);
+		await pmRows.last().getByRole('button', { name: 'ลบ' }).click();
+		await expect(pmRows.last()).toHaveClass(/line-through/);
 
 		await savePostModal(page);
 		await saveChanges(page, { confirmDeletion: true });
 
 		const detail = await fetchOrganizationDetail(page, orgId);
-		expect(
-			detail.memberships?.find((m: { id: string }) => m.id === membership.id),
-		).toBeUndefined();
+		const remaining = new Map(
+			detail.memberships.map(({ id, order }: { id: string; order: number }) => [
+				id,
+				order,
+			]),
+		);
+		expect(remaining.has(membership.id)).toBe(false);
+		expect(remaining.get(later.id)).toBe(1);
 	});
 });

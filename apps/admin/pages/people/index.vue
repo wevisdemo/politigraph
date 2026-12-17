@@ -32,7 +32,7 @@ const {
 });
 
 const partyMembershipCondition = {
-	end_date: { eq: null },
+	is_current: { eq: true },
 	post: {
 		organization: { classification: { eq: 'POLITICAL_PARTY' as const } },
 	},
@@ -78,7 +78,7 @@ const { data, status } = await useLazyAsyncData(
 			andClauses.push({
 				memberships: {
 					some: {
-						end_date: { eq: null },
+						is_current: { eq: true },
 						post: {
 							organization: {
 								classification: {
@@ -112,7 +112,7 @@ const { data, status } = await useLazyAsyncData(
 				publish_status: true,
 				memberships: {
 					__args: {
-						where: { end_date: { eq: null } },
+						where: { is_current: { eq: true } },
 					},
 					id: true,
 					post: {
