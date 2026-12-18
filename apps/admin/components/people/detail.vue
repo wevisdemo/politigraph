@@ -4,6 +4,9 @@ import { enumGender, type Gender, type Link } from '@politigraph/graphql/genql';
 import { parseDate, serializeDate } from '~/utils/date';
 
 const PORTRAIT_ZOOM = 0.7;
+// vue-tsc bug: a static attribute containing "//" breaks the modelValue narrowing below it; inline it once vue-tsc type-checks that
+const IMAGE_GUIDE_URL =
+	'https://puwevis.notion.site/politigraphadmin#4378d904e0de802f9195ec3d67373c0e';
 
 export interface PeopleDetailProps {
 	id: string;
@@ -92,6 +95,7 @@ const genderOptions = Object.values(enumGender);
 						};
 					}
 				"
+				:guide-url="IMAGE_GUIDE_URL"
 				@crop="$emit('crop', $event)"
 				@delete="$emit('delete')"
 			/>

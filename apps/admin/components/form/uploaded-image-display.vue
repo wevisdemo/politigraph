@@ -43,6 +43,7 @@ const props = defineProps<{
 	placeholderIcon?: Component;
 	cropperSize?: CropperSizeFn;
 	cropperPosition?: CropperPositionFn;
+	guideUrl?: string;
 }>();
 
 const emit = defineEmits<{
@@ -142,15 +143,24 @@ function downloadImage() {
 				class="size-12 text-[#A8A8A8]"
 			/>
 		</div>
-		<cv-file-uploader
-			v-model="files"
-			accept=".jpg,.png,.webp"
-			:multiple="false"
-			label="Image"
-			helper-text="อัปโหลดรูปภาพ"
-			removable
-			clear-on-reselect
-		/>
+		<div class="flex flex-col">
+			<p class="bx--file--label">Image</p>
+			<p class="bx--label-description !mb-2">อัปโหลดรูปภาพ</p>
+			<UiExternalLink v-if="guideUrl" :href="guideUrl" class="w-fit text-xs">
+				อ่านวิธีเลือกรูปภาพ
+			</UiExternalLink>
+			<div
+				class="mt-2 [&_.bx--file--label]:hidden [&_.bx--label-description]:hidden"
+			>
+				<cv-file-uploader
+					v-model="files"
+					accept=".jpg,.png,.webp"
+					:multiple="false"
+					removable
+					clear-on-reselect
+				/>
+			</div>
+		</div>
 	</div>
 
 	<ClientOnly>
