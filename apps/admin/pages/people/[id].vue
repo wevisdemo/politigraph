@@ -8,6 +8,7 @@ import {
 } from '@politigraph/graphql/genql';
 import { PeopleDetail } from '#components';
 import type { MembershipProp } from '~/types/membership';
+import type { OtherName } from '~/utils/other-names';
 import type { UpdateFields } from '~/utils/update-input';
 
 definePageMeta({
@@ -23,6 +24,8 @@ const { previewImage, setImageBlob, uploadImage, clearImage } =
 const originalPerson = ref<Partial<Person>>();
 const originalMemberships = ref<Partial<Membership>[] | null>(null);
 const originalLinks = ref<Pick<Link, 'id' | 'note' | 'url'>[]>([]);
+const originalOtherNames = ref<OtherName[]>([]);
+const detailVersion = ref(0);
 
 const { data: peopleData, refresh: refreshPeopleDetail } =
 	await useLazyAsyncData(`people-detail-${route.params.id}`, async () => {
@@ -51,6 +54,16 @@ const { data: peopleData, refresh: refreshPeopleDetail } =
 					id: true,
 					url: true,
 					note: true,
+				},
+				other_names: {
+					on_AlternatePersonName: {
+						id: true,
+						firstname: true,
+						middlename: true,
+						lastname: true,
+						description: true,
+						created_at: true,
+					},
 				},
 				memberships: {
 					__args: {
@@ -87,8 +100,15 @@ const { data: peopleData, refresh: refreshPeopleDetail } =
 		originalMemberships.value = JSON.parse(JSON.stringify(person.memberships));
 
 		originalLinks.value = JSON.parse(JSON.stringify(person.links));
+
+		const otherNames = person.other_names
+			.flatMap((name) => ('firstname' in name ? [name] : []))
+			.toSorted((a, b) => a.created_at.localeCompare(b.created_at));
+		originalOtherNames.value = JSON.parse(JSON.stringify(otherNames));
+
 		return {
 			...person,
+			other_names: otherNames,
 			memberships: person.memberships.map(withEditablePost),
 		};
 	});
@@ -125,12 +145,18 @@ const personFields = [
 
 const getPersonChanges = (person: NonNullable<typeof peopleData.value>) => {
 	const links = diffLinks(originalLinks.value, person.links);
+	const otherNames = diffOtherNames(
+		originalOtherNames.value,
+		person.other_names,
+	);
 
 	return {
 		links,
+		otherNames,
 		update: {
 			...changedSets(originalPerson.value, person, personFields),
 			links: linksUpdate(links),
+			other_names: otherNamesUpdate(otherNames),
 		},
 	};
 };
@@ -150,24 +176,43 @@ const isDirty = computed(() => {
 	);
 });
 
-const pendingDeletions = computed(() => [
-	{
-		label: 'membership',
-		count: getDeletedMemberships(
-			originalMemberships.value ?? [],
-			editableMemberships.value,
-		).length,
-	},
-	{
-		label: 'link',
-		count: peopleData.value
-			? getPersonChanges(peopleData.value).links.deleteIds.length
-			: 0,
-	},
-]);
+const pendingDeletions = computed(() => {
+	const person = peopleData.value;
+	const changes = person && getPersonChanges(person);
+
+	return [
+		{
+			label: 'membership',
+			count: getDeletedMemberships(
+				originalMemberships.value ?? [],
+				editableMemberships.value,
+			).length,
+		},
+		{ label: 'link', count: changes?.links.deleteIds.length ?? 0 },
+		{
+			label: 'other name',
+			count: changes
+				? originalOtherNames.value.filter(
+						(name) =>
+							changes.otherNames.deleteIds.includes(name.id) &&
+							!isCurrentName(name, person),
+					).length
+				: 0,
+		},
+	];
+});
 
 const saveChanges = async () => {
 	if (!peopleData.value) return;
+
+	if (hasIncompleteOtherName(peopleData.value.other_names)) {
+		toast.show({
+			kind: 'warning',
+			title: 'เกิดข้อผิดพลาดในการบันทึกข้อมูล',
+			subTitle: `กรุณากรอก: ${OTHER_NAME_REQUIRED_FIELDS}`,
+		});
+		return;
+	}
 
 	try {
 		const { firstname, middlename, lastname } = peopleData.value;
@@ -212,6 +257,7 @@ const saveChanges = async () => {
 	]);
 	clearImage();
 	await refreshPeopleDetail();
+	detailVersion.value++;
 	toast.show({
 		kind: 'success',
 		title: 'ข้อมูลถูกบันทึกเรียบร้อย',
@@ -325,7 +371,7 @@ watch(
 
 		<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
 			<PeopleDetail
-				:key="originalLinks.map(({ id }) => id).join()"
+				:key="detailVersion"
 				v-model="peopleData"
 				:preview-image="previewImage"
 				@crop="setImageBlob"

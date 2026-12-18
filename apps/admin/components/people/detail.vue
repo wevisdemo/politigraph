@@ -2,6 +2,7 @@
 import { UserFilled32 } from '@carbon/icons-vue';
 import { enumGender, type Gender, type Link } from '@politigraph/graphql/genql';
 import { parseDate, serializeDate } from '~/utils/date';
+import type { OtherName } from '~/utils/other-names';
 
 const PORTRAIT_ZOOM = 0.7;
 // vue-tsc bug: a static attribute containing "//" breaks the modelValue narrowing below it; inline it once vue-tsc type-checks that
@@ -25,6 +26,7 @@ export interface PeopleDetailProps {
 	previous_occupations?: string | null;
 	image?: string | null;
 	links?: Pick<Link, 'id' | 'url' | 'note'>[] | null;
+	other_names?: OtherName[];
 }
 
 const modelValue = defineModel<PeopleDetailProps | null>();
@@ -99,6 +101,7 @@ const genderOptions = Object.values(enumGender);
 				@crop="$emit('crop', $event)"
 				@delete="$emit('delete')"
 			/>
+			<h6>Name (Current)</h6>
 			<cv-text-input
 				v-model="modelValue.prefix"
 				label="Prefix*"
@@ -144,6 +147,7 @@ const genderOptions = Object.values(enumGender);
 					required
 				/>
 			</div>
+			<PeopleOtherNames v-if="modelValue.other_names" v-model="modelValue" />
 			<cv-dropdown
 				v-model="modelValue.gender"
 				:placeholder="modelValue.gender"

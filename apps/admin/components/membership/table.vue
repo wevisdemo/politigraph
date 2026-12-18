@@ -251,6 +251,7 @@ const handleMoveKey = async (index: number, step: number, id: string) => {
 								<UiTooltip
 									v-if="m.mode !== 'deleted'"
 									tip="ลากขึ้น-ลง เพื่อเรียงลำดับใหม่"
+									alignment="end"
 								>
 									<button
 										type="button"

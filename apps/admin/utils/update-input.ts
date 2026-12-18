@@ -39,25 +39,41 @@ export const relationUpdate = (connect: string[], disconnect: string[]) =>
 		? [{ connect: nodeIdsWhere(connect), disconnect: nodeIdsWhere(disconnect) }]
 		: undefined;
 
-export function diffLinks(original: LinkFields[], current: LinkFields[]) {
+/**
+ * Splits an edited list of owned nodes into the nodes to create, delete and update, where a node without a saved id is new
+ * @param original - nodes as saved
+ * @param current - nodes being edited
+ * @param fields - fields to create nodes with and compare for updates
+ */
+export function diffNodes<
+	T extends { id?: string | null },
+	K extends keyof T & string,
+>(original: T[], current: T[], fields: readonly K[]) {
 	const create = current
-		.filter((link) => !original.some(({ id }) => id === link.id))
-		.map(({ note, url }) => ({ node: { note, url } }));
+		.filter((node) => !original.some(({ id }) => id === node.id))
+		.map((node) => ({
+			node: Object.fromEntries(
+				fields.map((field) => [field, node[field]]),
+			) as Pick<T, K>,
+		}));
 	const deleteIds = original
-		.filter(({ id }) => !current.some((link) => link.id === id))
+		.filter(({ id }) => !current.some((node) => node.id === id))
 		.map(({ id }) => id as string);
-	const updates = current.flatMap((link) => {
-		const orig = link.id && original.find(({ id }) => id === link.id);
+	const updates = current.flatMap((node) => {
+		const orig = node.id && original.find(({ id }) => id === node.id);
 		if (!orig) return [];
-		const update = changedSets(orig, link, [
-			'note',
-			'url',
-		] satisfies UpdateFields<LinkUpdateInput>);
+		const update = changedSets(orig, node, fields);
 		return hasChanges(update) ? [{ id: orig.id as string, update }] : [];
 	});
 
 	return { create, deleteIds, updates };
 }
+
+export const diffLinks = (original: LinkFields[], current: LinkFields[]) =>
+	diffNodes(original, current, [
+		'note',
+		'url',
+	] satisfies UpdateFields<LinkUpdateInput>);
 
 /**
  * Starts one `updateLinks` mutation per edited link.

@@ -28,6 +28,7 @@ const emptyPerson: PeopleDetailProps = {
 	previous_occupations: '',
 	image: '',
 	links: [],
+	other_names: [],
 };
 
 const peopleDetailData = ref<PeopleDetailProps>(structuredClone(emptyPerson));
@@ -72,13 +73,18 @@ const savePeople = async () => {
 		{ value: peopleDetailData.value.lastname, name: 'Lastname' },
 	];
 
-	const emptyFields = mandatoryFields.filter((f) => !f.value?.trim());
+	const emptyFields = [
+		...mandatoryFields.filter((f) => !f.value?.trim()).map((f) => f.name),
+		...(hasIncompleteOtherName(peopleDetailData.value.other_names ?? [])
+			? [OTHER_NAME_REQUIRED_FIELDS]
+			: []),
+	];
 
 	if (emptyFields.length > 0) {
 		toast.show({
 			kind: 'warning',
 			title: 'เกิดข้อผิดพลาดในการบันทึกข้อมูล',
-			subTitle: `กรุณากรอก: ${emptyFields.map((f) => f.name).join(', ')}`,
+			subTitle: `กรุณากรอก: ${emptyFields.join(', ')}`,
 		});
 		return;
 	}
@@ -126,6 +132,14 @@ const savePeople = async () => {
 							create: (peopleDetailData.value.links || []).map(
 								({ note, url }) => ({ node: { note, url } }),
 							),
+						},
+						other_names: {
+							AlternatePersonName: {
+								create: diffOtherNames(
+									[],
+									peopleDetailData.value.other_names ?? [],
+								).create,
+							},
 						},
 					},
 				],
