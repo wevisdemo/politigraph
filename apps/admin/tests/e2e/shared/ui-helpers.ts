@@ -14,7 +14,8 @@ const CLASSIFICATION_LABELS: Record<string, string> = {
 	POLITICAL_PARTY: 'พรรคการเมือง',
 };
 
-export const MEMBERSHIP_MODAL = '.membership-modal:not(.post-membership-modal)';
+export const MEMBERSHIP_MODAL =
+	'.membership-modal.is-visible:not(.post-membership-modal)';
 
 const TABLE_ROWS =
 	'.bx--data-table tbody tr:not([data-testid="empty-state"]), .bx--table tbody tr:not([data-testid="empty-state"])';
@@ -77,6 +78,7 @@ export async function openAddMembershipModal(page: Page) {
 		.locator('..')
 		.locator('..')
 		.getByRole('button', { name: 'Add' })
+		.first()
 		.click();
 	await expect(
 		page.locator(`${MEMBERSHIP_MODAL} .bx--modal-container`),
@@ -117,12 +119,7 @@ async function pickComboBoxOption(
 }
 
 export function fillClassification(page: Page, value: string) {
-	return pickComboBoxOption(
-		page,
-		0,
-		null,
-		CLASSIFICATION_LABELS[value] ?? value,
-	);
+	return pickComboBoxOption(page, 0, '', CLASSIFICATION_LABELS[value] ?? value);
 }
 
 export function fillOrganizationName(page: Page, name: string) {

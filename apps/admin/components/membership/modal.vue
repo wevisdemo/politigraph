@@ -65,6 +65,11 @@ const organizationClassification = [
 		label: 'พรรคการเมือง',
 		value: enumOrganizationType.POLITICAL_PARTY,
 	},
+	{
+		name: enumOrganizationType.PRIVATE_ORGANIZATION,
+		label: 'หน่วยงานเอกชน',
+		value: enumOrganizationType.PRIVATE_ORGANIZATION,
+	},
 ];
 
 const getOrganizationOptions = (classification: string) => {

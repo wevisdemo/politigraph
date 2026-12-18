@@ -25,16 +25,20 @@ type FetchedPost = Omit<EditablePost, 'organization'> & {
 	organization: EditablePost['organization'] | null;
 };
 
-const createEmptyOrganization = (): EditablePost['organization'] => ({
+const createEmptyOrganization = (
+	classification = '',
+): EditablePost['organization'] => ({
 	id: '',
 	name: '',
-	classification: '',
+	classification,
 });
 
-export const createEmptyMembershipPost = (): EditablePost => ({
+export const createEmptyMembershipPost = (
+	classification = '',
+): EditablePost => ({
 	id: '',
 	role: '',
-	organization: createEmptyOrganization(),
+	organization: createEmptyOrganization(classification),
 });
 
 /**
@@ -165,6 +169,25 @@ export const hasOrderConflict = (
 			i < index ? isOlder(m, moved) : i > index && isOlder(moved, m),
 		)
 	);
+};
+
+/**
+ * Puts a reordered part of a list back into the slots that part held, leaving the other items where they were
+ * @param all - the whole list
+ * @param part - some items of the list, in their new order
+ */
+export const replaceInPlace = <T extends { id: string }>(
+	all: T[],
+	part: T[],
+) => {
+	const slots = all.flatMap((m, i) =>
+		part.some(({ id }) => id === m.id) ? [i] : [],
+	);
+
+	return all.map((m, i) => {
+		const slot = slots.indexOf(i);
+		return slot === -1 ? m : (part[slot] ?? m);
+	});
 };
 
 const UNKNOWN_DATE_TEXT = 'ไม่มีข้อมูล';

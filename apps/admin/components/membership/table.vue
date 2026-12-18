@@ -10,11 +10,26 @@ import type {
 import Sortable from 'sortablejs';
 import MembershipModal from './modal.vue';
 
-const props = defineProps<{
-	organizationsOptions?: OrganizationWithPostsOption[] | null;
-	memberType: 'Person' | 'Organization';
-	originalMemberships: OriginalMembership[];
-}>();
+const props = withDefaults(
+	defineProps<{
+		organizationsOptions?: OrganizationWithPostsOption[] | null;
+		memberType: 'Person' | 'Organization';
+		originalMemberships: OriginalMembership[];
+		title?: string;
+		helperText?: string;
+		organizationHeading?: string;
+		classification?: string;
+		match?: (m: MembershipProp) => boolean;
+	}>(),
+	{
+		organizationsOptions: null,
+		title: 'Memberships',
+		helperText: 'การเป็นสมาชิกในองค์กรต่างๆ',
+		organizationHeading: 'Organization',
+		classification: '',
+		match: () => true,
+	},
+);
 
 const memberships = defineModel<MembershipProp[] | null>('memberships');
 const showMembershipDetails = ref(false);
@@ -46,7 +61,7 @@ const handleAddMembership = () => {
 		district_number: null,
 		list_number: null,
 		province: null,
-		post: createEmptyMembershipPost(),
+		post: createEmptyMembershipPost(props.classification),
 		links: [],
 	});
 	showMembershipDetails.value = true;
@@ -72,7 +87,7 @@ const handleSaveMembership = (dates: MembershipDates) => {
 	const added = memberships.value?.find((m) => m.id === id);
 	if (!isAdding || !added) return;
 
-	const earliestFirst = rows.value.filter((m) => m.id !== id).toReversed();
+	const earliestFirst = allRows.value.filter((m) => m.id !== id).toReversed();
 	applyOrders(
 		earliestFirst
 			.toSpliced(getInsertIndex(earliestFirst, added), 0, added)
@@ -80,9 +95,11 @@ const handleSaveMembership = (dates: MembershipDates) => {
 	);
 };
 
-const rows = computed(() =>
+const allRows = computed(() =>
 	(memberships.value ?? []).toSorted(byOrderDescending),
 );
+
+const rows = computed(() => allRows.value.filter(props.match));
 
 const showOrderConflict = ref(false);
 
@@ -109,14 +126,14 @@ const moveMembership = (from: number, to: number) => {
 		return;
 	}
 
-	applyOrders(reordered);
+	applyOrders(replaceInPlace(allRows.value, reordered));
 };
 
 const tableWrapper = useTemplateRef<HTMLElement>('tableWrapper');
 const isDragging = ref(false);
 
 watchPostEffect((onCleanup) => {
-	if (!memberships.value?.length) return;
+	if (!rows.value.length) return;
 	const tbody = tableWrapper.value?.querySelector('tbody');
 	if (!tbody) return;
 
@@ -156,16 +173,16 @@ const handleMoveKey = async (index: number, step: number, id: string) => {
 	>
 		<cv-data-table-skeleton
 			v-if="!memberships"
-			title="Memberships"
-			helper-text="การเป็นสมาชิกในองค์กรต่างๆ"
+			:title="title"
+			:helper-text="helperText"
 			:rows="3"
 		/>
 
 		<cv-data-table
 			v-else
-			:key="memberships.length"
-			title="Memberships"
-			helper-text="การเป็นสมาชิกในองค์กรต่างๆ"
+			:key="rows.length"
+			:title="title"
+			:helper-text="helperText"
 		>
 			<template #actions>
 				<cv-button :icon="Add16" aria-label="Add" @click="handleAddMembership">
@@ -176,7 +193,7 @@ const handleMoveKey = async (index: number, step: number, id: string) => {
 			<template #headings>
 				<cv-data-table-heading
 					id="sb-title"
-					heading="Organization"
+					:heading="organizationHeading"
 					class="w-1/3"
 				/>
 				<cv-data-table-heading id="sb-post" heading="Post" class="w-1/4" />
@@ -190,7 +207,7 @@ const handleMoveKey = async (index: number, step: number, id: string) => {
 			</template>
 
 			<template #data>
-				<template v-if="memberships.length">
+				<template v-if="rows.length">
 					<cv-data-table-row
 						v-for="(m, index) in rows"
 						:key="m.id"

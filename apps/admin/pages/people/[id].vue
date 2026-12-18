@@ -1,9 +1,10 @@
 <script lang="ts" setup>
-import type {
-	Link,
-	Membership,
-	Person,
-	PersonUpdateInput,
+import {
+	enumOrganizationType,
+	type Link,
+	type Membership,
+	type Person,
+	type PersonUpdateInput,
 } from '@politigraph/graphql/genql';
 import { PeopleDetail } from '#components';
 import type { MembershipProp } from '~/types/membership';
@@ -229,6 +230,64 @@ const togglePublishStatus = usePublishToggle({
 
 const { data: organizationsOptions } = useOrganizationsWithPostsOptions();
 
+const classificationGroups = [
+	{
+		classification: enumOrganizationType.POLITICAL_PARTY,
+		title: 'Political Party',
+		description: 'พรรคการเมือง',
+		organizationHeading: 'Party',
+	},
+	{
+		classification: enumOrganizationType.CABINET,
+		title: 'Cabinet',
+		description: 'คณะรัฐมนตรี',
+		organizationHeading: 'Cabinet',
+	},
+	{
+		classification: enumOrganizationType.HOUSE_OF_REPRESENTATIVE,
+		title: 'House of Representatives',
+		description: 'สภาผู้แทนราษฎร',
+		organizationHeading: 'Assembly',
+	},
+	{
+		classification: enumOrganizationType.HOUSE_OF_SENATE,
+		title: 'House of Senate',
+		description: 'วุฒิสภา',
+		organizationHeading: 'Assembly',
+	},
+	{
+		classification: enumOrganizationType.PRIVATE_ORGANIZATION,
+		title: 'Private Organization',
+		description: 'หน่วยงานเอกชน',
+		organizationHeading: 'Organization',
+	},
+].map((group) => ({
+	...group,
+	match: (m: MembershipProp) =>
+		m.post.organization.classification === group.classification,
+}));
+
+const otherGroup = {
+	classification: '',
+	title: 'Other',
+	description: 'องค์กรประเภทอื่น',
+	organizationHeading: 'Organization',
+	match: (m: MembershipProp) =>
+		!classificationGroups.some(({ match }) => match(m)),
+};
+
+const membershipGroups = computed(() => {
+	const hasRows = ({ match }: typeof otherGroup) =>
+		editableMemberships.value.some(match);
+
+	return [
+		...classificationGroups.toSorted(
+			(a, b) => Number(hasRows(b)) - Number(hasRows(a)),
+		),
+		...(hasRows(otherGroup) ? [otherGroup] : []),
+	];
+});
+
 watch(
 	() => peopleData.value?.memberships,
 	(newVal) => {
@@ -279,11 +338,26 @@ watch(
 				"
 			/>
 			<div v-if="peopleData" class="flex flex-col gap-6">
+				<div>
+					<h4 class="font-semibold">Membership Record</h4>
+					<p class="text-sm">ประวัติการเป็นสมาชิกในองค์กรต่างๆ</p>
+					<p class="text-xs text-[#525252]">
+						*ตารางด้านล่างแสดงประวัติการเป็นสมาชิกที่เคยมีทั้งหมด ไม่ใช่เพียงสถานะปัจจุบัน
+						หรือช่วงเวลาใดเวลาหนึ่ง
+					</p>
+				</div>
 				<MembershipTable
+					v-for="group in membershipGroups"
+					:key="group.title"
 					v-model:memberships="editableMemberships"
 					:original-memberships="originalMemberships ?? []"
 					:organizations-options="organizationsOptions"
 					member-type="Person"
+					:title="group.title"
+					:helper-text="`${group.description} (เรียงจากใหม่ไปเก่า)`"
+					:organization-heading="group.organizationHeading"
+					:classification="group.classification"
+					:match="group.match"
 				/>
 			</div>
 		</div>

@@ -9,6 +9,7 @@ import {
 	hasMembershipChanges,
 	hasOrderConflict,
 	isNewPostId,
+	replaceInPlace,
 	withEditablePost,
 } from '~/utils/membership';
 import { describe, expect, test } from 'vitest';
@@ -149,6 +150,12 @@ describe('membership order', () => {
 		expect(hasOrderConflict([ended, unknown, current], 0)).toBe(true);
 		expect(hasOrderConflict([current, overlapping], 0)).toBe(false);
 		expect(hasOrderConflict([overlapping, current], 0)).toBe(false);
+	});
+
+	test('puts a reordered part back into its own slots', () => {
+		const [a, b, c, d] = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
+
+		expect(replaceInPlace([a, b, c, d], [d, b])).toEqual([a, d, c, b]);
 	});
 
 	test('sorts post memberships current first, then latest start, unknown start last', () => {
