@@ -267,10 +267,13 @@ describeMembership(
 			await expect(rows.nth(1)).toContainText('2563');
 
 			await rows.nth(1).locator('[data-drag-handle]').press('ArrowUp');
-			await expect(rows.first()).toHaveClass(/unsaved/);
-			await rows.first().locator('[data-drag-handle]').press('ArrowDown');
+			const conflictModal = page.locator('.bx--modal.is-visible', {
+				hasText: 'Order conflicts with membership date',
+			});
+			await conflictModal.getByRole('button', { name: 'Cancel order' }).click();
+			await expect(conflictModal).toBeHidden();
+			await expect(rows.nth(1)).toContainText('2563');
 			await expect(rows.first()).not.toHaveClass(/unsaved/);
-			await expect(rows.nth(1)).not.toHaveClass(/unsaved/);
 
 			await openEditMembershipModal(page, 1);
 			const modal = page.locator(MEMBERSHIP_MODAL);

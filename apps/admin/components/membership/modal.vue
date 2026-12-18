@@ -301,30 +301,6 @@ const handleOrgMemberChange = (selectedValue: string) => {
 							>{{ label }}</cv-dropdown-item
 						>
 					</cv-dropdown>
-
-					<cv-combo-box
-						v-if="membership.memberType === 'Person'"
-						:model-value="membership.member?.id ?? ''"
-						title="Person*"
-						:options="peopleOptions ?? []"
-						item-value-key="value"
-						item-text-key="label"
-						auto-filter
-						auto-highlight
-						@change="(event: string) => handlePersonChange(event)"
-					/>
-
-					<cv-combo-box
-						v-else-if="membership.memberType === 'Organization'"
-						:model-value="membership.member?.id ?? ''"
-						title="Organization*"
-						:options="organizationOptions ?? []"
-						item-value-key="value"
-						item-text-key="label"
-						auto-filter
-						auto-highlight
-						@change="(event: string) => handleOrgMemberChange(event)"
-					/>
 				</div>
 
 				<template v-else>
@@ -361,34 +337,55 @@ const handleOrgMemberChange = (selectedValue: string) => {
 							/>
 						</div>
 					</div>
+				</template>
 
-					<div class="flex w-full gap-5">
-						<div class="w-1/2">
+				<div class="flex w-full gap-5">
+					<div class="w-1/2">
+						<template v-if="variant === 'post-fixed'">
 							<cv-combo-box
-								:key="membership.post.organization.id"
-								v-model="membership.post.id"
-								:class="{ 'post-combo-box--creating': createPostOption }"
-								:options="postOptions"
-								title="Post*"
-								:disabled="!membership.post.organization.id"
+								v-if="membership.memberType === 'Person'"
+								:model-value="membership.member?.id ?? ''"
+								title="Person*"
+								:options="peopleOptions ?? []"
 								item-value-key="value"
 								item-text-key="label"
 								auto-filter
 								auto-highlight
-								@filter="(text?: string) => (typedRole = text ?? '')"
-								@change="(event: string) => handleRoleInput(event)"
+								@change="(event: string) => handlePersonChange(event)"
 							/>
-						</div>
-					</div>
-				</template>
 
-				<div class="flex flex-col gap-3">
-					<div class="flex w-full gap-5">
-						<div
-							v-for="field in dateFields"
-							:key="field.key"
-							class="relative w-1/2"
-						>
+							<cv-combo-box
+								v-else-if="membership.memberType === 'Organization'"
+								:model-value="membership.member?.id ?? ''"
+								title="Organization*"
+								:options="organizationOptions ?? []"
+								item-value-key="value"
+								item-text-key="label"
+								auto-filter
+								auto-highlight
+								@change="(event: string) => handleOrgMemberChange(event)"
+							/>
+						</template>
+
+						<cv-combo-box
+							v-else
+							:key="membership.post.organization.id"
+							v-model="membership.post.id"
+							:class="{ 'post-combo-box--creating': createPostOption }"
+							:options="postOptions"
+							title="Post*"
+							:disabled="!membership.post.organization.id"
+							item-value-key="value"
+							item-text-key="label"
+							auto-filter
+							auto-highlight
+							@filter="(text?: string) => (typedRole = text ?? '')"
+							@change="(event: string) => handleRoleInput(event)"
+						/>
+					</div>
+
+					<div class="flex w-1/2 flex-col gap-3">
+						<div v-for="field in dateFields" :key="field.key" class="relative">
 							<FormDatePicker
 								v-model="modalDate[field.key]"
 								:label="field.label"
@@ -418,11 +415,11 @@ const handleOrgMemberChange = (selectedValue: string) => {
 								</span>
 							</div>
 						</div>
+						<p class="text-xs text-[#525252]">
+							หมายเหตุ: การเลือก 'ไม่ทราบวันที่' หมายถึงมีการเริ่มต้นหรือสิ้นสุดสมาชิกภาพแล้ว
+							แต่ไม่ทราบวันที่ ส่วนการเว้นว่าง หมายถึง ยังไม่มีการสิ้นสุดสมาชิกภาพ
+						</p>
 					</div>
-					<p class="text-xs text-[#525252]">
-						หมายเหตุ: การเลือก 'ไม่ทราบวันที่' หมายถึงมีการเริ่มต้นหรือสิ้นสุดสมาชิกภาพแล้ว
-						แต่ไม่ทราบวันที่ ส่วนการเว้นว่าง หมายถึง ยังไม่มีการสิ้นสุดสมาชิกภาพ
-					</p>
 				</div>
 
 				<template

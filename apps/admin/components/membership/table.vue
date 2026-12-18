@@ -84,6 +84,8 @@ const rows = computed(() =>
 	(memberships.value ?? []).toSorted(byOrderDescending),
 );
 
+const showOrderConflict = ref(false);
+
 const applyOrders = (latestFirst: MembershipProp[]) => {
 	const orders = new Map(
 		withRenumberedOrders(latestFirst).map(({ id, order }) => [id, order]),
@@ -99,7 +101,15 @@ const moveMembership = (from: number, to: number) => {
 	const moved = rows.value[from];
 	if (!moved || from === to || to < 0 || to >= rows.value.length) return;
 
-	applyOrders(rows.value.toSpliced(from, 1).toSpliced(to, 0, moved));
+	const reordered = rows.value.toSpliced(from, 1).toSpliced(to, 0, moved);
+	const kept = reordered.filter(({ mode }) => mode !== 'deleted');
+
+	if (hasOrderConflict(kept, kept.indexOf(moved))) {
+		showOrderConflict.value = true;
+		return;
+	}
+
+	applyOrders(reordered);
 };
 
 const tableWrapper = useTemplateRef<HTMLElement>('tableWrapper');
@@ -265,5 +275,25 @@ const handleMoveKey = async (index: number, step: number, id: string) => {
 			@save="handleSaveMembership"
 			@cancel="editor.cancel"
 		/>
+
+		<cv-modal
+			:visible="showOrderConflict"
+			kind="danger"
+			size="sm"
+			auto-hide-off
+			@primary-click="showOrderConflict = false"
+			@modal-hide-request="showOrderConflict = false"
+		>
+			<template #title>Order conflicts with membership date</template>
+			<template #content>
+				<p>
+					ลำดับที่เลือกไม่สอดคล้องกับข้อมูลวันที่เริ่มต้น/สิ้นสุดการดำรงตำแหน่ง
+					โดยแถวที่อยู่ด้านบนต้องมีวันที่เริ่มต้นหรือสิ้นสุดการดำรงตำแหน่งใหม่กว่าแถวที่อยู่ด้านล่าง
+					ยกเว้นกรณีที่ไม่มีข้อมูลวันที่ให้เปรียบเทียบ
+				</p>
+				<p class="font-semibold">ปรับวันที่ให้สอดคล้องก่อนเรียงลำดับใหม่</p>
+			</template>
+			<template #primary-button>Cancel order</template>
+		</cv-modal>
 	</div>
 </template>

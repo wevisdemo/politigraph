@@ -7,6 +7,7 @@ import {
 	getMembershipMode,
 	getNewPostRole,
 	hasMembershipChanges,
+	hasOrderConflict,
 	isNewPostId,
 	withEditablePost,
 } from '~/utils/membership';
@@ -121,6 +122,33 @@ describe('membership order', () => {
 				is_current: false,
 			}),
 		).toBe(3);
+	});
+
+	test('flags a moved membership that contradicts the dates it can be compared with', () => {
+		const current = {
+			start_date: '2020-01-01',
+			end_date: null,
+			is_current: true,
+		};
+		const ended = {
+			start_date: '2010-01-01',
+			end_date: '2015-01-01',
+			is_current: false,
+		};
+		const unknown = { start_date: null, end_date: null, is_current: false };
+		const overlapping = {
+			start_date: '2022-01-01',
+			end_date: '2023-01-01',
+			is_current: false,
+		};
+
+		expect(hasOrderConflict([current, ended], 0)).toBe(false);
+		expect(hasOrderConflict([ended, current], 0)).toBe(true);
+		expect(hasOrderConflict([ended, current], 1)).toBe(true);
+		expect(hasOrderConflict([ended, unknown, current], 1)).toBe(false);
+		expect(hasOrderConflict([ended, unknown, current], 0)).toBe(true);
+		expect(hasOrderConflict([current, overlapping], 0)).toBe(false);
+		expect(hasOrderConflict([overlapping, current], 0)).toBe(false);
 	});
 
 	test('sorts post memberships current first, then latest start, unknown start last', () => {

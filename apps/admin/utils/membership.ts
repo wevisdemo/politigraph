@@ -133,6 +133,40 @@ export const withRenumberedOrders = <T extends Pick<MembershipProp, 'order'>>(
 ) =>
 	latestFirst.map((m, index) => ({ ...m, order: latestFirst.length - index }));
 
+const compareDates = (a: string | null, b: string | null) =>
+	a && b ? Math.sign(a.localeCompare(b)) : 0;
+
+const isOlder = (upper: DatedMembership, lower: DatedMembership) => {
+	const comparisons = [
+		compareDates(upper.start_date, lower.start_date),
+		compareDates(
+			upper.is_current ? CURRENT_END : upper.end_date,
+			lower.is_current ? CURRENT_END : lower.end_date,
+		),
+	];
+
+	return comparisons.includes(-1) && !comparisons.includes(1);
+};
+
+/**
+ * Whether a moved membership sits above an older one or below a newer one, comparing only the dates both rows have
+ * @param latestFirst - the list as shown after the move, latest first
+ * @param index - where the moved membership is now
+ */
+export const hasOrderConflict = (
+	latestFirst: DatedMembership[],
+	index: number,
+) => {
+	const moved = latestFirst[index];
+
+	return (
+		!!moved &&
+		latestFirst.some((m, i) =>
+			i < index ? isOlder(m, moved) : i > index && isOlder(moved, m),
+		)
+	);
+};
+
 const UNKNOWN_DATE_TEXT = 'ไม่มีข้อมูล';
 
 export const formatMembershipStart = ({
