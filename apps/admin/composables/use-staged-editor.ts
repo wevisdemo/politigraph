@@ -2,6 +2,11 @@ import { ref, type Ref } from 'vue';
 
 type StagedItem = { id: string; mode?: 'new' | 'edited' | 'deleted' };
 
+export const stagedRowClass = (mode: StagedItem['mode']) => {
+	if (mode === 'deleted') return '[&>td]:bg-unsaved-bg line-through';
+	return mode ? '[&>td]:bg-unsaved-bg' : '';
+};
+
 /**
  * Edits a copy of a list item in a modal and stages it into the list on save, marking it as new or edited until the page is saved
  * @param items - list the saved items go into
@@ -43,10 +48,7 @@ export function useStagedEditor<T extends StagedItem>(
 		draft.value = null;
 	};
 
-	const rowClass = (item: T) => {
-		if (item.mode === 'deleted') return '[&>td]:bg-unsaved-bg line-through';
-		return item.mode ? '[&>td]:bg-unsaved-bg' : '';
-	};
+	const rowClass = (item: T) => stagedRowClass(item.mode);
 
 	return { mode, draft, add, edit, save, cancel, rowClass };
 }

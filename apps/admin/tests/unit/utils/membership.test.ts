@@ -4,7 +4,9 @@ import {
 	getCreatePostOption,
 	getDeletedMemberships,
 	getInsertIndex,
+	getMembershipMode,
 	getNewPostRole,
+	hasMembershipChanges,
 	isNewPostId,
 	withEditablePost,
 } from '~/utils/membership';
@@ -46,6 +48,43 @@ describe('getDeletedMemberships', () => {
 			{ id: 'marked' },
 			{ id: 'removed' },
 		]);
+	});
+});
+
+describe('membership changes', () => {
+	const saved = {
+		...withEditablePost({ id: 'm1', post: null }),
+		start_date: '2020-01-01',
+		end_date: null,
+		is_current: true,
+		order: 1,
+		label: null,
+		district_number: null,
+		list_number: null,
+		province: null,
+		links: [],
+	};
+
+	test('derives a row state from its saved values, so editing back counts as unchanged', () => {
+		expect(getMembershipMode({ ...saved, label: 'สส.' }, [saved])).toBe(
+			'edited',
+		);
+		expect(
+			getMembershipMode({ ...saved, order: 1, mode: 'edited' }, [saved]),
+		).toBeUndefined();
+		expect(getMembershipMode({ ...saved, id: 'm2' }, [saved])).toBe('new');
+		expect(hasMembershipChanges([{ ...saved, mode: 'edited' }], [saved])).toBe(
+			false,
+		);
+		expect(
+			hasMembershipChanges(
+				[saved, { ...saved, id: 'm2', mode: 'deleted' }],
+				[saved],
+			),
+		).toBe(false);
+		expect(hasMembershipChanges([{ ...saved, mode: 'deleted' }], [saved])).toBe(
+			true,
+		);
 	});
 });
 

@@ -2,12 +2,18 @@
 import { Add16, CheckmarkFilled16, Draggable16 } from '@carbon/icons-vue';
 import { enumOrganizationType } from '@politigraph/graphql/genql';
 import type { OrganizationWithPostsOption } from '~/composables/use-organizations-with-posts-options';
-import type { MembershipDates, MembershipProp } from '~/types/membership';
+import type {
+	MembershipDates,
+	MembershipProp,
+	OriginalMembership,
+} from '~/types/membership';
+import Sortable from 'sortablejs';
 import MembershipModal from './modal.vue';
 
-defineProps<{
+const props = defineProps<{
 	organizationsOptions?: OrganizationWithPostsOption[] | null;
 	memberType: 'Person' | 'Organization';
+	originalMemberships: OriginalMembership[];
 }>();
 
 const memberships = defineModel<MembershipProp[] | null>('memberships');
@@ -78,8 +84,6 @@ const rows = computed(() =>
 	(memberships.value ?? []).toSorted(byOrderDescending),
 );
 
-const draggedIndex = ref<number | null>(null);
-
 const applyOrders = (latestFirst: MembershipProp[]) => {
 	const orders = new Map(
 		withRenumberedOrders(latestFirst).map(({ id, order }) => [id, order]),
@@ -87,7 +91,7 @@ const applyOrders = (latestFirst: MembershipProp[]) => {
 
 	memberships.value = memberships.value?.map((m) => {
 		const order = orders.get(m.id) ?? m.order;
-		return order === m.order ? m : { ...m, order, mode: m.mode ?? 'edited' };
+		return order === m.order ? m : { ...m, order };
 	});
 };
 
@@ -98,17 +102,32 @@ const moveMembership = (from: number, to: number) => {
 	applyOrders(rows.value.toSpliced(from, 1).toSpliced(to, 0, moved));
 };
 
-const handleDragStart = (event: DragEvent, index: number) => {
-	draggedIndex.value = index;
-	event.dataTransfer?.setData('text/plain', String(index));
-	const row = (event.target as HTMLElement).closest('tr');
-	if (row) event.dataTransfer?.setDragImage(row, 0, 0);
-};
+const tableWrapper = useTemplateRef<HTMLElement>('tableWrapper');
+const isDragging = ref(false);
 
-const handleDrop = (index: number) => {
-	if (draggedIndex.value !== null) moveMembership(draggedIndex.value, index);
-	draggedIndex.value = null;
-};
+watchPostEffect((onCleanup) => {
+	if (!memberships.value?.length) return;
+	const tbody = tableWrapper.value?.querySelector('tbody');
+	if (!tbody) return;
+
+	const sortable = Sortable.create(tbody, {
+		handle: '[data-drag-handle]',
+		animation: 200,
+		ghostClass: 'opacity-40',
+		onChoose: () => (isDragging.value = true),
+		onUnchoose: () => (isDragging.value = false),
+		onUpdate: ({ item, from, oldIndex, newIndex }) => {
+			if (oldIndex === undefined || newIndex === undefined) return;
+			// put the row back so Vue, not Sortable, renders the new order
+			from.insertBefore(
+				item,
+				from.children[oldIndex > newIndex ? oldIndex + 1 : oldIndex] ?? null,
+			);
+			moveMembership(oldIndex, newIndex);
+		},
+	});
+	onCleanup(() => sortable.destroy());
+});
 
 const handleMoveKey = async (index: number, step: number, id: string) => {
 	moveMembership(index, index + step);
@@ -118,7 +137,13 @@ const handleMoveKey = async (index: number, step: number, id: string) => {
 </script>
 
 <template>
-	<div>
+	<div
+		ref="tableWrapper"
+		:class="{
+			'[&_.bx--assistive-text]:hidden [&_.bx--tooltip--a11y]:before:hidden [&_:where(tbody_tr:hover>td)]:bg-white':
+				isDragging,
+		}"
+	>
 		<cv-data-table-skeleton
 			v-if="!memberships"
 			title="Memberships"
@@ -159,9 +184,7 @@ const handleMoveKey = async (index: number, step: number, id: string) => {
 					<cv-data-table-row
 						v-for="(m, index) in rows"
 						:key="m.id"
-						:class="editor.rowClass(m)"
-						@dragover.prevent
-						@drop.prevent="handleDrop(index)"
+						:class="membershipRowClass(m, props.originalMemberships)"
 					>
 						<cv-data-table-cell>
 							<a
@@ -204,12 +227,9 @@ const handleMoveKey = async (index: number, step: number, id: string) => {
 								>
 									<button
 										type="button"
-										draggable="true"
 										class="flex cursor-grab p-2"
 										aria-label="เรียงลำดับใหม่ (ลูกศรขึ้นหรือลง)"
 										:data-drag-handle="m.id"
-										@dragstart="handleDragStart($event, index)"
-										@dragend="draggedIndex = null"
 										@keydown.up.prevent="handleMoveKey(index, -1, m.id)"
 										@keydown.down.prevent="handleMoveKey(index, 1, m.id)"
 									>

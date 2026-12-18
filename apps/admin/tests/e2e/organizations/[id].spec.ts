@@ -580,7 +580,10 @@ test.describe('Organization Detail - Post Membership CRUD', () => {
 		await expect(pmRows).toHaveCount(2);
 		await pmRows.last().getByRole('button', { name: 'ลบ' }).click();
 		await expect(pmRows.last()).toHaveClass(/line-through/);
+		await savePostModal(page);
 
+		await openPostEditModal(page, getPostRows(page).first());
+		await expect(pmRows.last()).toHaveClass(/line-through/);
 		await savePostModal(page);
 		await saveChanges(page, { confirmDeletion: true });
 

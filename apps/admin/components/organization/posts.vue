@@ -51,6 +51,7 @@ const modalDate = ref<{
 const loadedRelatedMembershipPostId = ref<string | null>(null);
 
 const postMemberships = ref<MembershipProp[]>([]);
+const originalPostMemberships = ref<MembershipProp[]>([]);
 const postMembershipDeletion = useStagedDeletion(postMemberships);
 const postMembershipEditor = useStagedEditor(postMemberships);
 const { mode: postMembershipsMode, draft: currentPostMembership } =
@@ -205,7 +206,8 @@ const loadRelatedMemberships = async (postId: string) => {
 			},
 		);
 
-		postMemberships.value = mapped;
+		postMemberships.value = currentPost.value?.memberships ?? mapped;
+		originalPostMemberships.value = structuredClone(mapped);
 		loadedRelatedMembershipPostId.value = postId;
 	} catch {
 		toast.show({
@@ -444,7 +446,7 @@ watch(
 									<cv-data-table-row
 										v-for="m in sortedPostMemberships"
 										:key="m.id"
-										:class="postMembershipEditor.rowClass(m)"
+										:class="membershipRowClass(m, originalPostMemberships)"
 									>
 										<cv-data-table-cell class="w-1/2">
 											<p class="text-sm">

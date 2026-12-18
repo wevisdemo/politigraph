@@ -142,7 +142,10 @@ const isDirty = computed(() => {
 		hasChanges(update) ||
 		links.updates.length > 0 ||
 		!!previewImage.value ||
-		editableMemberships.value.some(({ mode }) => mode)
+		hasMembershipChanges(
+			editableMemberships.value,
+			originalMemberships.value ?? [],
+		)
 	);
 });
 
@@ -276,6 +279,7 @@ watch(
 			<div v-if="peopleData" class="flex flex-col gap-6">
 				<MembershipTable
 					v-model:memberships="editableMemberships"
+					:original-memberships="originalMemberships ?? []"
 					:organizations-options="organizationsOptions"
 					member-type="Person"
 				/>

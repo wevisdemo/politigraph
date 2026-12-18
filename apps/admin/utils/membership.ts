@@ -1,5 +1,23 @@
-import type { MembershipProp } from '~/types/membership';
+import type { MembershipUpdateInput } from '@politigraph/graphql/genql';
+import { stagedRowClass } from '~/composables/use-staged-editor';
+import type {
+	MembershipMode,
+	MembershipProp,
+	OriginalMembership,
+} from '~/types/membership';
 import { formatDate } from './date';
+import type { UpdateFields } from './update-input';
+
+export const membershipFields = [
+	'start_date',
+	'end_date',
+	'is_current',
+	'order',
+	'label',
+	'province',
+	'district_number',
+	'list_number',
+] as const satisfies UpdateFields<MembershipUpdateInput>;
 
 type EditablePost = MembershipProp['post'];
 
@@ -151,3 +169,47 @@ export const getDeletedMemberships = <T extends { id?: string | null }>(
 	original.filter(
 		({ id }) => !edited.some((m) => m.id === id && m.mode !== 'deleted'),
 	);
+
+type SavedMembership = OriginalMembership | MembershipProp;
+
+const isMembershipChanged = (m: MembershipProp, original: SavedMembership) =>
+	membershipFields.some((field) => m[field] !== original[field]) ||
+	(m.post.id || null) !== (original.post?.id || null) ||
+	(m.post.organization.id || null) !==
+		(original.post?.organization?.id || null) ||
+	JSON.stringify(m.links) !== JSON.stringify(original.links) ||
+	m.member?.id !== original.member?.id ||
+	m.memberType !== original.memberType;
+
+/**
+ * Tells how a membership differs from the saved ones, so a row edited back to its saved values counts as unchanged
+ * @param m - membership being edited
+ * @param originals - memberships as saved
+ * @returns deleted when marked, new when not saved yet, edited when it differs from its saved values
+ */
+export const getMembershipMode = (
+	m: MembershipProp,
+	originals: SavedMembership[],
+): MembershipMode | undefined => {
+	if (m.mode === 'deleted') return 'deleted';
+	const original = originals.find(({ id }) => id === m.id);
+	if (!original) return 'new';
+	return isMembershipChanged(m, original) ? 'edited' : undefined;
+};
+
+export const membershipRowClass = (
+	m: MembershipProp,
+	originals: SavedMembership[],
+) => stagedRowClass(getMembershipMode(m, originals));
+
+/**
+ * Whether saving the edited memberships would change anything
+ * @param edited - memberships being edited
+ * @param originals - memberships as saved
+ */
+export const hasMembershipChanges = (
+	edited: MembershipProp[],
+	originals: SavedMembership[],
+) =>
+	getDeletedMemberships(originals, edited).length > 0 ||
+	edited.some((m) => m.mode !== 'deleted' && getMembershipMode(m, originals));

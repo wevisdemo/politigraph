@@ -1,25 +1,6 @@
-import type {
-	Membership,
-	MembershipUpdateInput,
-} from '@politigraph/graphql/genql';
 import { RepresentativeLabel } from '~/types/membership';
-import type { MembershipProp } from '~/types/membership';
-import type { UpdateFields } from '~/utils/update-input';
+import type { MembershipProp, OriginalMembership } from '~/types/membership';
 import type { Ref } from 'vue';
-
-const membershipFields = [
-	'start_date',
-	'end_date',
-	'is_current',
-	'order',
-	'label',
-	'province',
-	'district_number',
-	'list_number',
-] as const satisfies UpdateFields<MembershipUpdateInput>;
-
-type OriginalMembership = Partial<Membership> &
-	Pick<MembershipProp, 'memberType' | 'mode'>;
 
 export function useMembershipMutations(args: {
 	memberType: 'Person' | 'Organization';
@@ -142,21 +123,7 @@ export function useMembershipMutations(args: {
 			: remainingMemberships;
 
 		const changedMemberships = activeMemberships
-			.filter((m) => {
-				const orig = args.originalMemberships.value?.find((o) => o.id === m.id);
-				if (!orig) return true;
-				return (
-					m.start_date !== orig.start_date ||
-					m.end_date !== orig.end_date ||
-					m.is_current !== orig.is_current ||
-					m.order !== orig.order ||
-					m.post?.id !== orig.post?.id ||
-					m.post?.organization?.id !== orig.post?.organization?.id ||
-					JSON.stringify(m.links) !== JSON.stringify(orig.links) ||
-					m.member?.id !== orig.member?.id ||
-					m.memberType !== orig.memberType
-				);
-			})
+			.filter((m) => getMembershipMode(m, args.originalMemberships.value ?? []))
 			.map(({ mode: _, ...rest }) => rest);
 
 		const newMemberships = changedMemberships.filter(

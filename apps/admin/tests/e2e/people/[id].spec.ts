@@ -266,6 +266,12 @@ describeMembership(
 			const rows = getMembershipRows(page);
 			await expect(rows.nth(1)).toContainText('2563');
 
+			await rows.nth(1).locator('[data-drag-handle]').press('ArrowUp');
+			await expect(rows.first()).toHaveClass(/unsaved/);
+			await rows.first().locator('[data-drag-handle]').press('ArrowDown');
+			await expect(rows.first()).not.toHaveClass(/unsaved/);
+			await expect(rows.nth(1)).not.toHaveClass(/unsaved/);
+
 			await openEditMembershipModal(page, 1);
 			const modal = page.locator(MEMBERSHIP_MODAL);
 			await modal.locator('label[aria-label="ไม่ทราบวันที่เริ่ม"]').click();

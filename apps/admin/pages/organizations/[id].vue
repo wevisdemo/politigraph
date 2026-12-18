@@ -401,9 +401,18 @@ const isDirty = computed(() => {
 		changes.postsToUpdate.length > 0 ||
 		changes.postsToDelete.length > 0 ||
 		!!previewImage.value ||
-		editableMemberships.value.some(({ mode }) => mode) ||
-		organizationData.value.posts.some((post) =>
-			post.memberships?.some(({ mode }) => mode),
+		hasMembershipChanges(
+			editableMemberships.value,
+			originalMemberships.value ?? [],
+		) ||
+		organizationData.value.posts.some(
+			(post) =>
+				post.memberships &&
+				hasMembershipChanges(
+					post.memberships,
+					originalPosts.value.find(({ id }) => id === post.id)?.memberships ??
+						[],
+				),
 		)
 	);
 });
@@ -626,6 +635,7 @@ const saveChanges = async () => {
 					<MembershipTable
 						v-if="organizationData"
 						v-model:memberships="editableMemberships"
+						:original-memberships="originalMemberships ?? []"
 						:organizations-options="membershipOrganizationsOptions"
 						member-type="Organization"
 					/>

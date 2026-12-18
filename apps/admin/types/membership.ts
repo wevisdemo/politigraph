@@ -1,3 +1,5 @@
+import type { Membership } from '@politigraph/graphql/genql';
+
 export enum RepresentativeLabel {
 	District = 'แบ่งเขต',
 	Partylist = 'บัญชีรายชื่อ',
@@ -39,3 +41,6 @@ export type MembershipProp = {
 	memberType?: 'Person' | 'Organization' | '';
 	mode?: MembershipMode;
 };
+
+export type OriginalMembership = Partial<Membership> &
+	Pick<MembershipProp, 'memberType' | 'mode'>;
