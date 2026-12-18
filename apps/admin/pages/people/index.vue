@@ -24,12 +24,39 @@ const {
 	search,
 	debouncedSearch,
 	handleSearchChange,
+	sort,
+	columnOrders,
+	handleSort,
 	pagination,
 	offset,
 	queryKey,
 } = useListQuery({
-	filters: { status: 'ALL', membership: 'ALL' },
+	filters: { status: 'ALL', membership: 'ALL', missing: [] as string[] },
+	sort: {
+		keys: ['name', 'created_at', 'updated_at'],
+		default: { key: 'name', order: 'ascending' },
+	},
 });
+
+const isEmptyString = (field: string) => ({
+	OR: [{ [field]: { eq: null } }, { [field]: { eq: '' } }],
+});
+
+const missingPropertyConditions: Record<string, Record<string, unknown>> = {
+	image: isEmptyString('image'),
+	birth_date: { birth_date: { eq: null } },
+	educations: isEmptyString('educations'),
+	previous_occupations: isEmptyString('previous_occupations'),
+	links: { links: { none: {} } },
+};
+
+const missingPropertyOptions = [
+	{ label: 'Image', value: 'image' },
+	{ label: 'Birthdate', value: 'birth_date' },
+	{ label: 'Education', value: 'educations' },
+	{ label: 'Previous Occupations', value: 'previous_occupations' },
+	{ label: 'Links', value: 'links' },
+];
 
 const partyMembershipCondition = {
 	is_current: { eq: true },
@@ -94,6 +121,14 @@ const { data, status } = await useLazyAsyncData(
 			});
 		}
 
+		const missingClauses = filters.value.missing.flatMap(
+			(property) => missingPropertyConditions[property] ?? [],
+		);
+
+		if (missingClauses.length > 0) {
+			andClauses.push({ OR: missingClauses });
+		}
+
 		if (andClauses.length > 0) {
 			where.AND = andClauses;
 		}
@@ -102,11 +137,21 @@ const { data, status } = await useLazyAsyncData(
 			people: {
 				__args: {
 					where: andClauses.length > 0 ? where : undefined,
+					sort: [
+						...(sort.value.key === 'name'
+							? ['firstname', 'middlename', 'lastname']
+							: [sort.value.key]
+						).map((field) => ({
+							[field]: sort.value.order === 'ascending' ? 'ASC' : 'DESC',
+						})),
+						{ created_at: 'DESC' },
+					],
 					limit: pagination.value.pageSize,
 					offset: offset.value,
 				},
 				id: true,
 				name: true,
+				image: true,
 				created_at: true,
 				updated_at: true,
 				publish_status: true,
@@ -155,7 +200,11 @@ const membershipOptions = [
 </script>
 
 <template>
-	<UiDatasetPage :breadcrumbs="[{ label: 'People' }]" title="People">
+	<UiDatasetPage :breadcrumbs="[{ label: 'People' }]">
+		<template #header>
+			<h1 class="mb-4 mt-4 font-normal">People</h1>
+			<PeopleHowToLink class="mb-8" />
+		</template>
 		<template v-if="data" #sidebar>
 			<FormFilterPanel @reset="resetFilters">
 				<FormFilterOptions
@@ -164,6 +213,13 @@ const membershipOptions = [
 					type="radio"
 					name="people-membership-filter"
 					:options="membershipOptions"
+				/>
+				<FormFilterOptions
+					v-model="filters.missing"
+					label="Missing property"
+					type="multi-select"
+					name="people-missing-filter"
+					:options="missingPropertyOptions"
 				/>
 				<FormFilterOptions
 					v-model="filters.status"
@@ -184,6 +240,7 @@ const membershipOptions = [
 			:loading="status === 'pending'"
 			:initial-search-value="search"
 			@search="handleSearchChange"
+			@sort="handleSort"
 		>
 			<template #actions>
 				<cv-button :icon="Add16" @click="() => $router.push('/people/new')">
@@ -191,17 +248,31 @@ const membershipOptions = [
 				</cv-button>
 			</template>
 			<template #headings>
-				<cv-data-table-heading id="sb-title" heading="Name" class="min-w-64" />
-				<cv-data-table-heading id="sb-post" heading="Post" />
 				<cv-data-table-heading
-					id="sb-created"
-					heading="Created"
-					class="min-w-32"
+					id="sb-title"
+					name="name"
+					heading="Name"
+					class="min-w-64"
+					:order="columnOrders.name ?? 'none'"
+					sortable
+				/>
+				<cv-data-table-heading id="sb-image" heading="Image" />
+				<cv-data-table-heading id="sb-post" heading="Current Post" />
+				<cv-data-table-heading
+					id="sb-created-at"
+					name="created_at"
+					heading="Created At"
+					class="min-w-36"
+					:order="columnOrders.created_at ?? 'none'"
+					sortable
 				/>
 				<cv-data-table-heading
-					id="sb-lastupdate"
+					id="sb-updated-at"
+					name="updated_at"
 					heading="Last Updated"
-					class="min-w-32"
+					class="min-w-36"
+					:order="columnOrders.updated_at ?? 'none'"
+					sortable
 				/>
 				<cv-data-table-heading id="sb-status" heading="Status" />
 			</template>
@@ -210,6 +281,14 @@ const membershipOptions = [
 					<UiVisitedLink :href="`/admin/people/${row.id}`">{{
 						row.name
 					}}</UiVisitedLink>
+				</cv-data-table-cell>
+				<cv-data-table-cell>
+					<div
+						v-if="row.image"
+						class="flex size-8 items-center justify-center overflow-hidden rounded-full border border-gray-300 bg-[#F4F4F4]"
+					>
+						<img :src="row.image" class="size-8 rounded-full object-cover" />
+					</div>
 				</cv-data-table-cell>
 				<cv-data-table-cell>
 					<div
