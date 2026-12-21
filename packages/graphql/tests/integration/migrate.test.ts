@@ -99,7 +99,9 @@ describe('runMigrations', () => {
 			CREATE (member:Person {id: 'member'})
 			CREATE (member)-[:HELD]->(:Membership {id: 'ongoing', start_date: date('2018-01-01')})
 			CREATE (member)-[:HELD]->(:Membership {id: 'later', start_date: date('2020-01-01'), end_date: date('2021-01-01')})
-			CREATE (member)-[:HELD]->(:Membership {id: 'earliest', start_date: date('2019-01-01'), end_date: date('2020-01-01')})`,
+			CREATE (member)-[:HELD]->(:Membership {id: 'earliest', start_date: date('2019-01-01'), end_date: date('2020-01-01')})
+			CREATE (:Organization {id: 'hidden', classification: 'POLITICAL_PARTY', name: 'ซ่อน', publish_status: 'UNPUBLISHED'})
+			CREATE (:Post {id: 'dated', role: 'r', start_date: date('2019-01-01'), end_date: date('2020-01-01')})`,
 		);
 		await applyAll();
 		const afterFirstRun = await snapshot();
@@ -179,6 +181,21 @@ describe('runMigrations', () => {
 			['later', false, 2],
 			['ongoing', true, 3],
 		]);
+		const statuses = await run(
+			'MATCH (o:Organization) RETURN o.id AS id, o.publish_status AS status ORDER BY o.id',
+		);
+		expect(statuses.records.map((r) => [r.get('id'), r.get('status')])).toEqual(
+			[
+				['hidden', 'UNPUBLISHED'],
+				['party', 'PUBLISHED'],
+				['senateA', 'PUBLISHED'],
+				['senateB', 'PUBLISHED'],
+			],
+		);
+		const post = await run(
+			"MATCH (p:Post {id: 'dated'}) RETURN keys(p) AS keys",
+		);
+		expect(post.records[0]?.get('keys').toSorted()).toEqual(['id', 'role']);
 		await applyAll();
 
 		expect(await snapshot()).toBe(afterFirstRun);

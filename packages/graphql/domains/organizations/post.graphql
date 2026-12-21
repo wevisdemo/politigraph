@@ -18,14 +18,6 @@ type Post @node {
 	"""
 	role: String!
 	"""
-	วันที่เริ่ม
-	"""
-	start_date: Date
-	"""
-	วันที่สิ้นสุด ค่าว่างหมายถึงยังไม่สิ้นสุด หรือไม่ทราบวันที่
-	"""
-	end_date: Date
-	"""
 	องค์กรที่มีตำแหน่งนี้
 	"""
 	organization: Organization

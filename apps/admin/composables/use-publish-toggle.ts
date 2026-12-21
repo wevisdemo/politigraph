@@ -11,7 +11,7 @@ import type { useToastNotification } from './use-toast-notification';
  * @returns The toggle routine, to run through `guardSave` so failures are reported.
  */
 export function usePublishToggle(args: {
-	entity: 'Person' | 'VoteEvent';
+	entity: 'Person' | 'Organization' | 'VoteEvent';
 	getTarget: () =>
 		{ id: string; publish_status?: PublishStatus | null } | null | undefined;
 	toast: ReturnType<typeof useToastNotification>;
@@ -35,11 +35,13 @@ export function usePublishToggle(args: {
 			},
 		};
 
-		await (args.entity === 'Person'
-			? graphqlClient.mutation({ updatePeople: { __args, __typename: true } })
-			: graphqlClient.mutation({
-					updateVoteEvents: { __args, __typename: true },
-				}));
+		const mutation = {
+			Person: 'updatePeople',
+			Organization: 'updateOrganizations',
+			VoteEvent: 'updateVoteEvents',
+		}[args.entity];
+
+		await graphqlClient.mutation({ [mutation]: { __args, __typename: true } });
 
 		args.toast.show({ kind: 'success', title: 'ข้อมูลถูกบันทึกเรียบร้อย' });
 		await args.refresh();

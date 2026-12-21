@@ -187,7 +187,7 @@ const organizationTypeOptions = Object.values(enumOrganizationType).map(
 				</cv-select-option>
 			</cv-select>
 
-			<div class="flex flex-row">
+			<div class="flex flex-row gap-5">
 				<FormDatePicker
 					v-model="foundingDateLocal"
 					label="Founding Date"

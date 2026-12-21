@@ -572,4 +572,81 @@ describe('Authorization filters', () => {
 			]);
 		});
 	});
+
+	describe('Organization', () => {
+		test('an UNPUBLISHED organization is hidden from anonymous users with its posts, memberships, names and links', async () => {
+			await seedOrganization(session, {
+				id: 'org-hidden',
+				name: 'Hidden',
+				publish_status: 'UNPUBLISHED',
+			});
+			await seedOrganization(session, { id: 'org-visible', name: 'Visible' });
+			await seedPerson(session, {
+				id: 'person',
+				firstname: 'สมชาย',
+				lastname: 'ใจดี',
+			});
+			for (const org of ['hidden', 'visible']) {
+				await seedPost(session, {
+					id: `post-${org}`,
+					role: 'member',
+					organizationId: `org-${org}`,
+				});
+			}
+			const memberships = {
+				'membership-in-hidden-post': ['person', 'post-hidden'],
+				'membership-held-by-hidden': ['org-hidden', 'post-visible'],
+				'membership-visible': ['person', 'post-visible'],
+			};
+			for (const [id, [memberId, postId]] of Object.entries(memberships)) {
+				await seedMembership(session, { id, memberIds: [memberId!] });
+				await session.run(
+					`MATCH (m:Membership {id: $id}), (p:Post {id: $postId}) CREATE (m)-[:AS]->(p)`,
+					{ id, postId },
+				);
+			}
+			await session.run(
+				`MATCH (h:Organization {id: 'org-hidden'}), (v:Organization {id: 'org-visible'})
+				CREATE (:AlternateName {id: 'name-hidden', name: 'a'})<-[:KNOWN_AS]-(h),
+					(:AlternateName {id: 'name-visible', name: 'b'})<-[:KNOWN_AS]-(v)`,
+			);
+			const links = {
+				'link-hidden-org': 'org-hidden',
+				'link-hidden-membership': 'membership-in-hidden-post',
+				'link-visible-org': 'org-visible',
+			};
+			for (const [id, ownerId] of Object.entries(links)) {
+				await seedLink(session, {
+					id,
+					url: `https://example.com/${id}`,
+					ownerIds: [ownerId],
+				});
+			}
+
+			const query = `query {
+				organizations(sort: { id: ASC }) { id }
+				posts(sort: { id: ASC }) { id }
+				memberships(sort: { id: ASC }) { id }
+				alternateNames(sort: { id: ASC }) { id }
+				links(sort: { id: ASC }) { id }
+			}`;
+			const [anonymous, authenticated] = await Promise.all([
+				execute(schema, query),
+				execute(schema, query, { jwtPayload: { sub: 'test-user' } }),
+			]);
+
+			expect(anonymous.errors).toBeUndefined();
+			expect(anonymous.data).toEqual({
+				organizations: [{ id: 'org-visible' }],
+				posts: [{ id: 'post-visible' }],
+				memberships: [{ id: 'membership-visible' }],
+				alternateNames: [{ id: 'name-visible' }],
+				links: [{ id: 'link-visible-org' }],
+			});
+			expect(authenticated.errors).toBeUndefined();
+			expect(
+				(authenticated.data as { organizations: unknown[] }).organizations,
+			).toHaveLength(2);
+		});
+	});
 });

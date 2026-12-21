@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Add16 } from '@carbon/icons-vue';
 import { enumOrganizationType } from '@politigraph/graphql/genql';
 import { organizationTypeLabel } from '~/constants/organization';
 import { formatDate } from '~/utils/date';
@@ -23,11 +24,18 @@ const {
 	search,
 	debouncedSearch,
 	handleSearchChange,
+	sort,
+	columnOrders,
+	handleSort,
 	pagination,
 	offset,
 	queryKey,
 } = useListQuery({
 	filters: { classification: 'ALL' },
+	sort: {
+		keys: ['name', 'created_at', 'updated_at'],
+		default: { key: 'name', order: 'ascending' },
+	},
 });
 
 const { data, status } = await useLazyAsyncData(
@@ -52,7 +60,13 @@ const { data, status } = await useLazyAsyncData(
 				organizations: {
 					__args: {
 						where,
-						sort: [{ name: 'ASC' }, { created_at: 'DESC' }],
+						sort: [
+							{
+								[sort.value.key]:
+									sort.value.order === 'ascending' ? 'ASC' : 'DESC',
+							},
+							{ created_at: 'DESC' },
+						],
 						limit: pagination.value.pageSize,
 						offset: offset.value,
 					},
@@ -63,6 +77,8 @@ const { data, status } = await useLazyAsyncData(
 					classification: true,
 					founding_date: true,
 					dissolution_date: true,
+					created_at: true,
+					updated_at: true,
 				},
 				organizationsConnection: {
 					__args: { where },
@@ -86,10 +102,11 @@ const { data, status } = await useLazyAsyncData(
 </script>
 
 <template>
-	<UiDatasetPage
-		:breadcrumbs="[{ label: 'Organizations' }]"
-		title="Organizations"
-	>
+	<UiDatasetPage :breadcrumbs="[{ label: 'Organizations' }]">
+		<template #header>
+			<h1 class="mb-4 mt-4 font-normal">Organizations</h1>
+			<OrganizationHowToLink class="mb-8" />
+		</template>
 		<template v-if="data" #sidebar>
 			<FormFilterPanel @reset="resetFilters">
 				<FormFilterOptions
@@ -111,9 +128,25 @@ const { data, status } = await useLazyAsyncData(
 			:loading="status === 'pending'"
 			:initial-search-value="search"
 			@search="handleSearchChange"
+			@sort="handleSort"
 		>
+			<template #actions>
+				<cv-button
+					:icon="Add16"
+					@click="() => $router.push('/organizations/new')"
+				>
+					New Organization
+				</cv-button>
+			</template>
 			<template #headings>
-				<cv-data-table-heading id="sb-name" heading="Name" class="w-md" />
+				<cv-data-table-heading
+					id="sb-name"
+					name="name"
+					heading="Name"
+					class="w-md"
+					:order="columnOrders.name ?? 'none'"
+					sortable
+				/>
 				<cv-data-table-heading id="sb-image" heading="Image" />
 				<cv-data-table-heading id="sb-color" heading="Color" />
 				<cv-data-table-heading
@@ -124,6 +157,22 @@ const { data, status } = await useLazyAsyncData(
 				<cv-data-table-heading
 					id="sb-dissolution-date"
 					heading="Dissolution Date"
+				/>
+				<cv-data-table-heading
+					id="sb-created-at"
+					name="created_at"
+					heading="Created At"
+					class="min-w-36"
+					:order="columnOrders.created_at ?? 'none'"
+					sortable
+				/>
+				<cv-data-table-heading
+					id="sb-updated-at"
+					name="updated_at"
+					heading="Last Updated"
+					class="min-w-36"
+					:order="columnOrders.updated_at ?? 'none'"
+					sortable
 				/>
 			</template>
 			<template #row="{ row }">
@@ -155,6 +204,12 @@ const { data, status } = await useLazyAsyncData(
 				</cv-data-table-cell>
 				<cv-data-table-cell class="text-nowrap">
 					{{ formatDate(row.dissolution_date) ?? '-' }}
+				</cv-data-table-cell>
+				<cv-data-table-cell class="text-nowrap">
+					{{ formatDate(row.created_at) ?? '-' }}
+				</cv-data-table-cell>
+				<cv-data-table-cell class="text-nowrap">
+					{{ formatDate(row.updated_at ?? row.created_at) ?? '-' }}
 				</cv-data-table-cell>
 			</template>
 		</UiDataTable>

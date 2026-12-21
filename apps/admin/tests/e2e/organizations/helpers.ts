@@ -4,7 +4,7 @@ import { gql } from '../shared/graphql-helpers';
 const TABLE_ROWS =
 	'.bx--data-table tbody tr:not([data-testid="empty-state"]), .bx--table tbody tr:not([data-testid="empty-state"])';
 const POSTS_HEADER =
-	'h4.bx--data-table-header__title:has-text("Posts"), h4:has-text("Posts")';
+	'h4.bx--data-table-header__title:has-text("Post Record"), h4:has-text("Post Record")';
 const POST_MODAL = '.post-modal';
 const POST_MEMBERSHIP_MODAL = '.post-membership-modal';
 
@@ -70,7 +70,7 @@ export async function openPostEditModal(page: Page, postRow: Locator) {
 export function getPostMembershipRows(page: Page) {
 	return page
 		.locator(`${POST_MODAL} .bx--modal-container`)
-		.locator('h4:has-text("Memberships")')
+		.locator('h4:has-text("Membership Record")')
 		.locator('..')
 		.locator('..')
 		.locator(TABLE_ROWS);
@@ -79,7 +79,7 @@ export function getPostMembershipRows(page: Page) {
 export async function openAddPostMembershipModal(page: Page) {
 	await page
 		.locator(`${POST_MODAL} .bx--modal-container`)
-		.locator('h4:has-text("Memberships")')
+		.locator('h4:has-text("Membership Record")')
 		.locator('..')
 		.locator('..')
 		.getByRole('button', { name: 'Add' })

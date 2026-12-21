@@ -124,10 +124,12 @@ export async function seedOrganization(
 		id,
 		name,
 		classification = 'POLITICAL_PARTY',
+		publish_status = 'PUBLISHED',
 	}: {
 		id: string;
 		name: string;
 		classification?: string;
+		publish_status?: string;
 	},
 ) {
 	await session.run(
@@ -135,10 +137,11 @@ export async function seedOrganization(
 			id: $id,
 			name: $name,
 			classification: $classification,
+			publish_status: $publish_status,
 			created_at: datetime(),
 			updated_at: datetime()
 		}) RETURN o`,
-		{ id, name, classification },
+		{ id, name, classification, publish_status },
 	);
 }
 

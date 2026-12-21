@@ -29,16 +29,14 @@ type OrganizationRelation = Pick<
 >;
 
 type OrganizationDetail = OrganizationDetailProps & {
+	publish_status: Organization['publish_status'];
 	parents: OrganizationRelation[];
 	children: OrganizationRelation[];
 	posts: OrganizationPost[];
 	memberships: MembershipProp[];
 };
 
-type OrganizationPost = Pick<
-	Post,
-	'id' | 'role' | 'start_date' | 'end_date'
-> & {
+type OrganizationPost = Pick<Post, 'id' | 'role'> & {
 	mode?: 'new' | 'edited' | 'deleted';
 	membershipCount?: number;
 	memberships?: MembershipProp[];
@@ -47,7 +45,7 @@ type OrganizationPost = Pick<
 const originalParentIds = ref<string[]>([]);
 const originalChildIds = ref<string[]>([]);
 const originalPosts = ref<
-	(Pick<Post, 'id' | 'role' | 'start_date' | 'end_date'> & {
+	(Pick<Post, 'id' | 'role'> & {
 		memberships?: MembershipProp[];
 	})[]
 >([]);
@@ -73,6 +71,7 @@ const { data: organizationData, refresh: refreshOrganizationDetail } =
 					dissolution_date: true,
 					image: true,
 					color: true,
+					publish_status: true,
 					parents: {
 						id: true,
 						name: true,
@@ -84,13 +83,8 @@ const { data: organizationData, refresh: refreshOrganizationDetail } =
 						classification: true,
 					},
 					posts: {
-						__args: {
-							sort: [{ end_date: 'DESC' }, { start_date: 'DESC' }],
-						},
 						id: true,
 						role: true,
-						start_date: true,
-						end_date: true,
 						membershipsConnection: {
 							aggregate: {
 								count: {
@@ -322,10 +316,12 @@ const membershipOrganizationsOptions = computed(() => {
 const toast = useToastNotification();
 const { isSaving, guardSave } = useSaveGuard(toast, () => isDirty.value);
 
-function getOrganizationTypePlural(type: string): string {
-	const lower = type.toLowerCase().replaceAll('_', '-');
-	return lower.endsWith('y') ? lower.slice(0, -1) + 'ies' : lower + 's';
-}
+const togglePublishStatus = usePublishToggle({
+	entity: 'Organization',
+	getTarget: () => organizationData.value,
+	toast,
+	refresh: refreshOrganizationDetail,
+});
 
 const organizationFields = [
 	'name',
@@ -337,11 +333,7 @@ const organizationFields = [
 	'color',
 	'image',
 ] as const satisfies UpdateFields<OrganizationUpdateInput>;
-const postFields = [
-	'role',
-	'start_date',
-	'end_date',
-] as const satisfies UpdateFields<PostUpdateInput>;
+const postFields = ['role'] as const satisfies UpdateFields<PostUpdateInput>;
 
 function getOrganizationChanges(organization: OrganizationDetail) {
 	const nextParentIds = selectedParentIds.value.filter(
@@ -517,11 +509,7 @@ const saveChanges = async () => {
 								{
 									create: [
 										{
-											node: {
-												role: post.role,
-												start_date: post.start_date,
-												end_date: post.end_date,
-											},
+											node: { role: post.role },
 										},
 									],
 								},
@@ -579,11 +567,15 @@ const saveChanges = async () => {
 				entity="organization"
 				:entity-id="route.params.id as string"
 				:title="organizationData?.name"
+				:publish-status="organizationData?.publish_status"
 				:is-save-disabled="isSaving"
 				:is-unchanged="!isDirty"
 				:pending-deletions
+				@toggle-publish-status="guardSave(togglePublishStatus)"
 				@save="guardSave(saveChanges)"
-			/>
+			>
+				<OrganizationHowToLink />
+			</UiEntityHeader>
 		</template>
 
 		<form
@@ -619,8 +611,6 @@ const saveChanges = async () => {
 						v-model:posts="organizationPosts"
 						v-model:people-options="peopleOptions"
 						v-model:organization-options="organizationOptions"
-						:default-start-date="organizationData?.founding_date ?? null"
-						:default-end-date="organizationData?.dissolution_date ?? null"
 						:organization="
 							organizationData
 								? {
@@ -638,6 +628,8 @@ const saveChanges = async () => {
 						:original-memberships="originalMemberships ?? []"
 						:organizations-options="membershipOrganizationsOptions"
 						member-type="Organization"
+						title="Membership Record"
+						helper-text="ประวัติการเป็นสมาชิกในองค์กรต่างๆ"
 					/>
 				</div>
 			</div>

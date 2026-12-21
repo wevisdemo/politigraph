@@ -54,6 +54,10 @@ type Organization @node {
 	"""
 	color: String
 	"""
+	สถานะการเผยแพร่ ตำแหน่งและการเป็นสมาชิกขององค์กรที่ไม่เผยแพร่จะถูกซ่อนไปด้วย
+	"""
+	publish_status: PublishStatus! @default(value: PUBLISHED)
+	"""
 	องค์กรที่อยู่เหนือกว่า
 	"""
 	parents: [Organization!]!

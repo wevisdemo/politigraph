@@ -4,10 +4,10 @@ import type { Post } from '@politigraph/graphql/genql';
 import type { PeopleOption } from '~/composables/use-people-options';
 import { useToastNotification } from '~/composables/use-toast-notification';
 import type { MembershipDates, MembershipProp } from '~/types/membership';
-import { formatDate, parseDate, serializeDate } from '~/utils/date';
+import { serializeDate } from '~/utils/date';
 import MembershipModal from '../membership/modal.vue';
 
-export type PostProp = Pick<Post, 'id' | 'role' | 'start_date' | 'end_date'> & {
+export type PostProp = Pick<Post, 'id' | 'role'> & {
 	mode?: 'new' | 'edited' | 'deleted';
 	membershipCount?: number;
 	memberships?: MembershipProp[];
@@ -21,13 +21,9 @@ const organizationOptions = defineModel<Array<{
 }> | null>('organizationOptions');
 const props = withDefaults(
 	defineProps<{
-		defaultStartDate?: string | null;
-		defaultEndDate?: string | null;
 		organization?: { id: string; name: string; classification: string } | null;
 	}>(),
 	{
-		defaultStartDate: null,
-		defaultEndDate: null,
 		organization: null,
 	},
 );
@@ -39,14 +35,6 @@ const showPostDetails = ref(false);
 const postDeletion = useStagedDeletion(posts);
 const postEditor = useStagedEditor(posts);
 const { mode, draft: currentPost } = postEditor;
-
-const modalDate = ref<{
-	start: Date | string | null;
-	end: Date | string | null;
-}>({
-	start: null,
-	end: null,
-});
 
 const loadedRelatedMembershipPostId = ref<string | null>(null);
 
@@ -76,35 +64,23 @@ const handleAddPost = () => {
 	postEditor.add({
 		id: crypto.randomUUID(),
 		role: '',
-		start_date: props.defaultStartDate,
-		end_date: props.defaultEndDate,
 	});
-	modalDate.value = {
-		start: parseDate(props.defaultStartDate),
-		end: parseDate(props.defaultEndDate),
-	};
 	showPostDetails.value = true;
 };
 
 const handleEditPost = (post: PostProp) => {
 	postEditor.edit(post);
-	modalDate.value = {
-		start: parseDate(post.start_date ?? ''),
-		end: parseDate(post.end_date ?? ''),
-	};
 	showPostDetails.value = true;
 };
 
 const handleSavePost = () => {
 	if (isPostAddDisabled.value) return;
 
-	postEditor.save({
-		start_date: serializeDate(modalDate.value.start),
-		end_date: serializeDate(modalDate.value.end),
-		...(loadedRelatedMembershipPostId.value === currentPost.value?.id && {
-			memberships: [...postMemberships.value],
-		}),
-	});
+	postEditor.save(
+		loadedRelatedMembershipPostId.value === currentPost.value?.id
+			? { memberships: [...postMemberships.value] }
+			: {},
+	);
 	showPostDetails.value = false;
 };
 
@@ -222,9 +198,9 @@ const handleAddPostMembership = () => {
 	const p = currentPost.value;
 	postMembershipEditor.add({
 		id: crypto.randomUUID(),
-		start_date: p.start_date ?? serializeDate(new Date()),
-		end_date: p.end_date ?? null,
-		is_current: !p.end_date,
+		start_date: serializeDate(new Date()),
+		end_date: null,
+		is_current: true,
 		order: null,
 		label: null,
 		district_number: null,
@@ -261,12 +237,12 @@ const handleSavePostMembership = (dates: MembershipDates) => {
 	});
 };
 
-const activePostMemberships = computed(() =>
-	postMemberships.value.filter((m) => m.mode !== 'deleted'),
-);
-
 const sortedPostMemberships = computed(() =>
 	postMemberships.value.toSorted(byCurrentThenLatestStart),
+);
+
+const sortedPosts = computed(() =>
+	posts.value?.toSorted((a, b) => a.role.localeCompare(b.role, 'th')),
 );
 
 watch(
@@ -290,16 +266,16 @@ watch(
 	<div>
 		<cv-data-table-skeleton
 			v-if="!posts"
-			title="Posts"
-			helper-text="ตำแหน่งในองค์กรทั้งหมด"
+			title="Post Record"
+			helper-text="ประวัติตำแหน่งในองค์กรทั้งหมด"
 			:rows="3"
 		/>
 
 		<cv-data-table
 			v-else
 			:key="posts.length"
-			title="Posts"
-			helper-text="ตำแหน่งในองค์กรทั้งหมด"
+			title="Post Record"
+			helper-text="ประวัติตำแหน่งในองค์กรทั้งหมด"
 		>
 			<template #actions>
 				<cv-button :icon="Add16" aria-label="Add" @click="handleAddPost">
@@ -308,17 +284,11 @@ watch(
 			</template>
 
 			<template #headings>
-				<cv-data-table-heading id="sb-role" heading="Role" class="w-1/3" />
-				<cv-data-table-heading
-					id="sb-start-date"
-					heading="Start"
-					class="w-1/5"
-				/>
-				<cv-data-table-heading id="sb-end-date" heading="End" class="w-1/5" />
+				<cv-data-table-heading id="sb-role" heading="Role" class="w-1/2" />
 				<cv-data-table-heading
 					id="sb-membership-count"
-					heading="Memberships"
-					class="w-1/6"
+					heading="Total Memberships"
+					class="w-1/3"
 				/>
 				<cv-data-table-heading
 					id="sb-actions"
@@ -330,7 +300,7 @@ watch(
 			<template #data>
 				<template v-if="posts.length">
 					<cv-data-table-row
-						v-for="post in posts"
+						v-for="post in sortedPosts"
 						:id="post.id"
 						:key="post.id"
 						:value="post.id"
@@ -338,16 +308,6 @@ watch(
 					>
 						<cv-data-table-cell>
 							<p class="text-sm">{{ post.role || '-' }}</p>
-						</cv-data-table-cell>
-						<cv-data-table-cell>
-							<p class="text-sm">
-								{{ formatDate(post.start_date ?? '') ?? '-' }}
-							</p>
-						</cv-data-table-cell>
-						<cv-data-table-cell>
-							<p class="text-sm">
-								{{ formatDate(post.end_date ?? '') ?? '-' }}
-							</p>
 						</cv-data-table-cell>
 						<cv-data-table-cell>
 							<p class="text-sm">{{ getEffectiveMembershipCount(post) }}</p>
@@ -363,7 +323,7 @@ watch(
 					</cv-data-table-row>
 				</template>
 
-				<ui-table-empty-state v-else message="No posts found" :colspan="5" />
+				<ui-table-empty-state v-else message="No posts found" :colspan="3" />
 			</template>
 		</cv-data-table>
 
@@ -389,22 +349,17 @@ watch(
 						helper-text="ชื่อตำแหน่งแบบสั้น"
 					/>
 
-					<div class="flex flex-row gap-5">
-						<FormDatePicker v-model="modalDate.start" label="Start" clearable />
-						<FormDatePicker v-model="modalDate.end" label="End" clearable />
-					</div>
-
 					<template v-if="mode === 'edit' && currentPost?.mode !== 'new'">
 						<cv-data-table-skeleton
 							v-if="loadedRelatedMembershipPostId !== currentPost.id"
-							title="Memberships"
+							title="Membership Record"
 							:rows="3"
 						/>
 
 						<cv-data-table
 							v-else
-							title="Memberships"
-							:helper-text="`มี ${activePostMemberships.length} คนหรือองค์กรที่เชื่อมกับตำแหน่งนี้`"
+							title="Membership Record"
+							helper-text="คนหรือองค์กรที่เชื่อม/เคยเชื่อมกับตำแหน่งนี้ *ตารางแสดงประวัติการเป็นสมาชิกที่เคยมีทั้งหมด ไม่ใช่เพียงสถานะปัจจุบัน หรือช่วงเวลาใดเวลาหนึ่ง"
 							row-size="compact"
 							sticky-header
 						>
