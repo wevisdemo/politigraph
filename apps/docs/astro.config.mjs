@@ -114,6 +114,7 @@ export default defineConfig({
 						},
 					],
 				},
+				{ slug: 'faq' },
 			],
 			lastUpdated: true,
 			customCss: [
