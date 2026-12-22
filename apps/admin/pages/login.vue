@@ -75,7 +75,7 @@ onMounted(async () => {
 </script>
 
 <template>
-	<div class="-m-3 flex h-full flex-1 md:-m-10">
+	<div class="-m-3 flex h-full flex-1 md:-m-6">
 		<div class="parliament-bg basis-3/3 lg:basis-2/3" />
 		<div class="login-box p-7.5 relative bg-white sm:basis-1/3 lg:pt-20">
 			<h1 class="mb-12 font-normal">Log in</h1>

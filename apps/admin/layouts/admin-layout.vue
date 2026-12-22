@@ -26,6 +26,8 @@ const signout = async () => {
 		fetchOptions: {
 			onSuccess: () => {
 				username.value = '';
+				email.value = '';
+				role.value = '';
 				localStorage.setItem('isLogout', 'true');
 				router.push('/login');
 			},
