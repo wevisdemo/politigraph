@@ -98,7 +98,16 @@ const dateFields = [
 		label: 'Start Date*',
 		unknownLabel: 'ไม่ทราบวันที่เริ่ม',
 	},
-	{ key: 'end' as const, label: 'End Date', unknownLabel: 'ไม่ทราบวันที่สิ้นสุด' },
+	{
+		key: 'end' as const,
+		label: 'End Date*',
+		unknownLabel: 'ไม่ทราบวันที่สิ้นสุด',
+	},
+];
+
+const membershipStatusOptions = [
+	{ label: 'ยังเป็นสมาชิก', value: 'current' },
+	{ label: 'สิ้นสุดสมาชิกภาพแล้ว', value: 'ended' },
 ];
 
 const modalDate = ref<{ start: string | null; end: string | null }>({
@@ -107,6 +116,9 @@ const modalDate = ref<{ start: string | null; end: string | null }>({
 });
 
 const unknownDate = ref({ start: false, end: false });
+
+const membershipStatus = ref('current');
+const isCurrent = computed(() => membershipStatus.value === 'current');
 
 watch(
 	() => props.membership,
@@ -119,6 +131,7 @@ watch(
 			start: props.mode === 'edit' && !m?.start_date,
 			end: !!m && !m.is_current && !m.end_date,
 		};
+		membershipStatus.value = (m?.is_current ?? true) ? 'current' : 'ended';
 	},
 );
 
@@ -132,15 +145,22 @@ const handleCancel = () => {
 	emit('update:visible', false);
 };
 
+const isDateMissing = (key: 'start' | 'end') =>
+	!modalDate.value[key] && !unknownDate.value[key];
+
 const isSaveDisabled = computed(
-	() => props.disabled || (!modalDate.value.start && !unknownDate.value.start),
+	() =>
+		props.disabled ||
+		isDateMissing('start') ||
+		(!isCurrent.value && isDateMissing('end')),
 );
 
 const handleSave = () => {
 	if (isSaveDisabled.value) return;
 	emit('save', {
-		...modalDate.value,
-		isCurrent: !modalDate.value.end && !unknownDate.value.end,
+		start: modalDate.value.start,
+		end: isCurrent.value ? null : modalDate.value.end,
+		isCurrent: isCurrent.value,
 	});
 	emit('update:visible', false);
 };
@@ -390,40 +410,48 @@ const handleOrgMemberChange = (selectedValue: string) => {
 					</div>
 
 					<div class="flex w-1/2 flex-col gap-3">
-						<div v-for="field in dateFields" :key="field.key" class="relative">
-							<FormDatePicker
-								v-model="modalDate[field.key]"
-								:label="field.label"
-								:disabled="unknownDate[field.key]"
-								class="membership-datepicker"
-								clearable
-							/>
-							<div class="absolute right-0 top-0 flex items-center gap-2">
-								<cv-toggle
-									:model-value="unknownDate[field.key]"
-									:label="field.unknownLabel"
-									value="unknown"
-									class="unknown-date-toggle"
-									:form-item="false"
-									small
-									hide-label
-									@update:model-value="
-										(unknown: boolean) => setUnknownDate(field.key, unknown)
-									"
+						<template v-for="field in dateFields" :key="field.key">
+							<cv-radio-group v-if="field.key === 'end'">
+								<cv-radio-button
+									v-for="{ label, value } in membershipStatusOptions"
+									:key="value"
+									v-model="membershipStatus"
+									name="membership-status"
+									:label="label"
+									:value="value"
 								/>
-								<span
-									class="cursor-pointer text-xs text-[#525252]"
-									aria-hidden="true"
-									@click="setUnknownDate(field.key, !unknownDate[field.key])"
-								>
-									ไม่ทราบวันที่
-								</span>
+							</cv-radio-group>
+							<div v-if="field.key === 'start' || !isCurrent" class="relative">
+								<FormDatePicker
+									v-model="modalDate[field.key]"
+									:label="field.label"
+									:disabled="unknownDate[field.key]"
+									class="membership-datepicker"
+									clearable
+								/>
+								<div class="absolute right-0 top-0 flex items-center gap-2">
+									<cv-toggle
+										:model-value="unknownDate[field.key]"
+										:label="field.unknownLabel"
+										value="unknown"
+										class="unknown-date-toggle"
+										:form-item="false"
+										small
+										hide-label
+										@update:model-value="
+											(unknown: boolean) => setUnknownDate(field.key, unknown)
+										"
+									/>
+									<span
+										class="cursor-pointer text-xs text-[#525252]"
+										aria-hidden="true"
+										@click="setUnknownDate(field.key, !unknownDate[field.key])"
+									>
+										ไม่ทราบวันที่
+									</span>
+								</div>
 							</div>
-						</div>
-						<p class="text-xs text-[#525252]">
-							หมายเหตุ: การเลือก 'ไม่ทราบวันที่' หมายถึงมีการเริ่มต้นหรือสิ้นสุดสมาชิกภาพแล้ว
-							แต่ไม่ทราบวันที่ ส่วนการเว้นว่าง หมายถึง ยังไม่มีการสิ้นสุดสมาชิกภาพ
-						</p>
+						</template>
 					</div>
 				</div>
 

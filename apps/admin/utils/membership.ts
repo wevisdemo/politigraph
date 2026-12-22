@@ -190,7 +190,8 @@ export const replaceInPlace = <T extends { id: string }>(
 	});
 };
 
-const UNKNOWN_DATE_TEXT = 'ไม่มีข้อมูล';
+export const UNKNOWN_DATE_TEXT = 'ไม่ทราบวันที่';
+export const NOT_ENDED_TEXT = 'ยังไม่สิ้นสุด';
 
 export const formatMembershipStart = ({
 	start_date,
@@ -201,7 +202,7 @@ export const formatMembershipEnd = ({
 	end_date,
 	is_current,
 }: Pick<MembershipProp, 'end_date' | 'is_current'>) =>
-	formatDate(end_date) ?? (is_current ? '-' : UNKNOWN_DATE_TEXT);
+	formatDate(end_date) ?? (is_current ? NOT_ENDED_TEXT : UNKNOWN_DATE_TEXT);
 
 /**
  * Sorts a post's memberships with current ones first, then latest start first, with unknown start dates last

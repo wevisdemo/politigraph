@@ -1,6 +1,8 @@
 import {
 	byCurrentThenLatestStart,
 	createEmptyMembershipPost,
+	formatMembershipEnd,
+	formatMembershipStart,
 	getCreatePostOption,
 	getDeletedMemberships,
 	getInsertIndex,
@@ -9,7 +11,9 @@ import {
 	hasMembershipChanges,
 	hasOrderConflict,
 	isNewPostId,
+	NOT_ENDED_TEXT,
 	replaceInPlace,
+	UNKNOWN_DATE_TEXT,
 	withEditablePost,
 } from '~/utils/membership';
 import { describe, expect, test } from 'vitest';
@@ -187,5 +191,18 @@ describe('getCreatePostOption', () => {
 		expect(isNewPostId(created!.value)).toBe(true);
 		expect(getNewPostRole(created!.value)).toBe('หัวหน้า');
 		expect(isNewPostId(leader.value)).toBe(false);
+	});
+});
+
+describe('membership date text', () => {
+	test.each([
+		[{ end_date: null, is_current: true }, NOT_ENDED_TEXT],
+		[{ end_date: null, is_current: false }, UNKNOWN_DATE_TEXT],
+	])('formats a missing end date of %o', (membership, text) => {
+		expect(formatMembershipEnd(membership)).toBe(text);
+	});
+
+	test('formats a missing start date as unknown', () => {
+		expect(formatMembershipStart({ start_date: null })).toBe(UNKNOWN_DATE_TEXT);
 	});
 });

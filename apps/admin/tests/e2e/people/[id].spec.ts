@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { UNKNOWN_DATE_TEXT } from '../../../utils/membership';
 import {
 	createTestMembership,
 	createTestOrganization,
@@ -280,11 +281,11 @@ describeMembership(
 			await modal.locator('label[aria-label="ไม่ทราบวันที่เริ่ม"]').click();
 			await modal.locator('label[aria-label="ไม่ทราบวันที่สิ้นสุด"]').click();
 			await saveMembershipModal(page);
-			await expect(rows.nth(1)).toContainText('ไม่มีข้อมูล');
+			await expect(rows.nth(1)).toContainText(UNKNOWN_DATE_TEXT);
 
 			await rows.last().getByRole('button', { name: 'ลบ' }).click();
 			await rows.nth(1).locator('[data-drag-handle]').press('ArrowUp');
-			await expect(rows.first()).toContainText('ไม่มีข้อมูล');
+			await expect(rows.first()).toContainText(UNKNOWN_DATE_TEXT);
 			await saveChanges(page, { confirmDeletion: true });
 
 			const { people } = await gql(
