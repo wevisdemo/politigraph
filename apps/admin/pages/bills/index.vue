@@ -10,6 +10,7 @@ import {
 import type { FilterOption } from '~/components/form/filter-options.vue';
 import { voteEventOptionalTypes } from '~/constants/bill-event';
 import { formatDate, getLatestDate } from '~/utils/date';
+import { fetchSortedPage } from '~/utils/sorted-page';
 
 definePageMeta({
 	layout: 'admin-layout',
@@ -83,7 +84,7 @@ const {
 	},
 	sort: {
 		keys: ['proposal_date', 'created_at', 'updated_at'],
-		default: { key: 'updated_at', order: 'descending' },
+		default: { key: 'proposal_date', order: 'descending' },
 	},
 });
 
@@ -168,68 +169,81 @@ const { data, status } = await useLazyAsyncData(
 			}
 		}
 
-		const { bills, billsConnection } = await graphqlClient.query({
-			bills: {
-				__args: {
-					where,
-					sort: [
-						{
-							[sort.value.key]:
-								sort.value.order === 'ascending' ? 'ASC' : 'DESC',
+		const { nodes, totalCount } = await fetchSortedPage(
+			{
+				sort: sort.value,
+				nullableKeys: ['proposal_date', 'updated_at'],
+				where,
+				offset: offset.value,
+				limit: pagination.value.pageSize,
+			},
+			async (where, offset, limit) => {
+				const { bills, billsConnection } = await graphqlClient.query({
+					bills: {
+						__args: {
+							where,
+							sort: [
+								{
+									[sort.value.key]:
+										sort.value.order === 'ascending' ? 'ASC' : 'DESC',
+								},
+								{ created_at: 'DESC' },
+							],
+							limit,
+							offset,
 						},
-						{ created_at: 'DESC' },
-					],
-					limit: pagination.value.pageSize,
-					offset: offset.value,
-				},
-				id: true,
-				nickname: true,
-				status: true,
-				title: true,
-				creator_type: true,
-				proposal_date: true,
-				created_at: true,
-				updated_at: true,
-				events: {
-					__typename: true,
-
-					on_BillEnactEvent: { updated_at: true },
-					on_BillRejectEvent: { updated_at: true },
-					on_BillRoyalAssentEvent: { updated_at: true },
-
-					on_BillMergeEvent: {
+						id: true,
+						nickname: true,
+						status: true,
+						title: true,
+						creator_type: true,
+						proposal_date: true,
+						created_at: true,
 						updated_at: true,
-						main_bill: { id: true },
-					},
+						events: {
+							__typename: true,
 
-					on_BillVoteEvent: {
-						updated_at: true,
-						classification: true,
-						vote_events: {
-							votesConnection: {
-								totalCount: true,
+							on_BillEnactEvent: { updated_at: true },
+							on_BillRejectEvent: { updated_at: true },
+							on_BillRoyalAssentEvent: { updated_at: true },
+
+							on_BillMergeEvent: {
+								updated_at: true,
+								main_bill: { id: true },
+							},
+
+							on_BillVoteEvent: {
+								updated_at: true,
+								classification: true,
+								vote_events: {
+									votesConnection: {
+										totalCount: true,
+									},
+								},
+								vote_eventsConnection: {
+									totalCount: true,
+								},
 							},
 						},
-						vote_eventsConnection: {
-							totalCount: true,
+					},
+					billsConnection: {
+						__args: { where },
+						aggregate: {
+							count: {
+								nodes: true,
+							},
 						},
 					},
-				},
-			},
-			billsConnection: {
-				__args: { where },
-				aggregate: {
-					count: {
-						nodes: true,
-					},
-				},
-			},
-		});
+				});
 
-		return {
-			bills: bills,
-			totalCount: billsConnection.aggregate.count.nodes,
-		};
+				return {
+					nodes: bills,
+					totalCount: billsConnection.aggregate.count.nodes,
+				};
+			},
+		);
+
+		return { bills: nodes, totalCount };
 	},
 	{
 		watch: [queryKey],

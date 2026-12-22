@@ -3,6 +3,7 @@ import { Add16 } from '@carbon/icons-vue';
 import { enumOrganizationType } from '@politigraph/graphql/genql';
 import { organizationTypeLabel } from '~/constants/organization';
 import { formatDate } from '~/utils/date';
+import { fetchSortedPage } from '~/utils/sorted-page';
 
 definePageMeta({
 	layout: 'admin-layout',
@@ -55,45 +56,58 @@ const { data, status } = await useLazyAsyncData(
 			};
 		}
 
-		const { organizations, organizationsConnection } =
-			await graphqlClient.query({
-				organizations: {
-					__args: {
-						where,
-						sort: [
-							{
-								[sort.value.key]:
-									sort.value.order === 'ascending' ? 'ASC' : 'DESC',
+		const { nodes, totalCount } = await fetchSortedPage(
+			{
+				sort: sort.value,
+				nullableKeys: ['updated_at'],
+				where,
+				offset: offset.value,
+				limit: pagination.value.pageSize,
+			},
+			async (where, offset, limit) => {
+				const { organizations, organizationsConnection } =
+					await graphqlClient.query({
+						organizations: {
+							__args: {
+								where,
+								sort: [
+									{
+										[sort.value.key]:
+											sort.value.order === 'ascending' ? 'ASC' : 'DESC',
+									},
+									{ created_at: 'DESC' },
+								],
+								limit,
+								offset,
 							},
-							{ created_at: 'DESC' },
-						],
-						limit: pagination.value.pageSize,
-						offset: offset.value,
-					},
-					id: true,
-					name: true,
-					image: true,
-					color: true,
-					classification: true,
-					founding_date: true,
-					dissolution_date: true,
-					created_at: true,
-					updated_at: true,
-				},
-				organizationsConnection: {
-					__args: { where },
-					aggregate: {
-						count: {
-							nodes: true,
+							id: true,
+							name: true,
+							image: true,
+							color: true,
+							classification: true,
+							founding_date: true,
+							dissolution_date: true,
+							created_at: true,
+							updated_at: true,
 						},
-					},
-				},
-			});
+						organizationsConnection: {
+							__args: { where },
+							aggregate: {
+								count: {
+									nodes: true,
+								},
+							},
+						},
+					});
 
-		return {
-			organizations,
-			totalCount: organizationsConnection.aggregate.count.nodes,
-		};
+				return {
+					nodes: organizations,
+					totalCount: organizationsConnection.aggregate.count.nodes,
+				};
+			},
+		);
+
+		return { organizations: nodes, totalCount };
 	},
 	{
 		watch: [queryKey],
@@ -209,7 +223,7 @@ const { data, status } = await useLazyAsyncData(
 					{{ formatDate(row.created_at) ?? '-' }}
 				</cv-data-table-cell>
 				<cv-data-table-cell class="text-nowrap">
-					{{ formatDate(row.updated_at ?? row.created_at) ?? '-' }}
+					{{ formatDate(row.updated_at) ?? '-' }}
 				</cv-data-table-cell>
 			</template>
 		</UiDataTable>

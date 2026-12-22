@@ -4,6 +4,7 @@ import { enumVoteEventType } from '@politigraph/graphql/genql';
 import type { FilterOption } from '~/components/form/filter-options.vue';
 import { voteEventTypes } from '~/constants/vote-event';
 import { formatDate, getLatestDate } from '~/utils/date';
+import { fetchSortedPage } from '~/utils/sorted-page';
 import { buildVoteEventWhere } from '~/utils/vote-event-where';
 import { computed } from 'vue';
 
@@ -90,58 +91,71 @@ const { data, status } = await useLazyAsyncData(
 			};
 		}
 
-		const { voteEvents, voteEventsConnection } = await graphqlClient.query({
-			voteEvents: {
-				__args: {
-					where,
-					sort: [
-						{
-							[sort.value.key]:
-								sort.value.order === 'ascending' ? 'ASC' : 'DESC',
+		const { nodes, totalCount } = await fetchSortedPage(
+			{
+				sort: sort.value,
+				nullableKeys: ['start_date', 'updated_at'],
+				where,
+				offset: offset.value,
+				limit: pagination.value.pageSize,
+			},
+			async (where, offset, limit) => {
+				const { voteEvents, voteEventsConnection } = await graphqlClient.query({
+					voteEvents: {
+						__args: {
+							where,
+							sort: [
+								{
+									[sort.value.key]:
+										sort.value.order === 'ascending' ? 'ASC' : 'DESC',
+								},
+								{ created_at: 'DESC' },
+							],
+							limit,
+							offset,
 						},
-						{ created_at: 'DESC' },
-					],
-					limit: pagination.value.pageSize,
-					offset: offset.value,
-				},
-				id: true,
-				title: true,
-				start_date: true,
-				created_at: true,
-				updated_at: true,
-				votesConnection: {
-					aggregate: { node: { updated_at: { max: true } } },
-				},
-				result: true,
-				publish_status: true,
-				classification: true,
-				organizations: {
-					id: true,
-					abbreviation: true,
-					term: true,
-				},
-				links: {
-					__args: {
-						sort: [{ note: 'ASC' }],
+						id: true,
+						title: true,
+						start_date: true,
+						created_at: true,
+						updated_at: true,
+						votesConnection: {
+							aggregate: { node: { updated_at: { max: true } } },
+						},
+						result: true,
+						publish_status: true,
+						classification: true,
+						organizations: {
+							id: true,
+							abbreviation: true,
+							term: true,
+						},
+						links: {
+							__args: {
+								sort: [{ note: 'ASC' }],
+							},
+							note: true,
+							url: true,
+						},
 					},
-					note: true,
-					url: true,
-				},
-			},
-			voteEventsConnection: {
-				__args: { where },
-				aggregate: {
-					count: {
-						nodes: true,
+					voteEventsConnection: {
+						__args: { where },
+						aggregate: {
+							count: {
+								nodes: true,
+							},
+						},
 					},
-				},
-			},
-		});
+				});
 
-		return {
-			voteEvents,
-			totalCount: voteEventsConnection.aggregate.count.nodes,
-		};
+				return {
+					nodes: voteEvents,
+					totalCount: voteEventsConnection.aggregate.count.nodes,
+				};
+			},
+		);
+
+		return { voteEvents: nodes, totalCount };
 	},
 	{
 		watch: [queryKey],

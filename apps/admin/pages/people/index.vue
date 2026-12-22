@@ -2,6 +2,7 @@
 import { Add16 } from '@carbon/icons-vue';
 import { enumPublishStatus } from '@politigraph/graphql/genql';
 import { formatDate } from '~/utils/date';
+import { fetchSortedPage } from '~/utils/sorted-page';
 
 definePageMeta({
 	layout: 'admin-layout',
@@ -133,54 +134,66 @@ const { data, status } = await useLazyAsyncData(
 			where.AND = andClauses;
 		}
 
-		const { people, peopleConnection } = await graphqlClient.query({
-			people: {
-				__args: {
-					where: andClauses.length > 0 ? where : undefined,
-					sort: [
-						...(sort.value.key === 'name'
-							? ['firstname', 'middlename', 'lastname']
-							: [sort.value.key]
-						).map((field) => ({
-							[field]: sort.value.order === 'ascending' ? 'ASC' : 'DESC',
-						})),
-						{ created_at: 'DESC' },
-					],
-					limit: pagination.value.pageSize,
-					offset: offset.value,
-				},
-				id: true,
-				name: true,
-				image: true,
-				created_at: true,
-				updated_at: true,
-				publish_status: true,
-				memberships: {
-					__args: {
-						where: { is_current: { eq: true } },
-					},
-					id: true,
-					post: {
+		const { nodes, totalCount } = await fetchSortedPage(
+			{
+				sort: sort.value,
+				nullableKeys: ['updated_at'],
+				where: andClauses.length > 0 ? where : undefined,
+				offset: offset.value,
+				limit: pagination.value.pageSize,
+			},
+			async (where, offset, limit) => {
+				const { people, peopleConnection } = await graphqlClient.query({
+					people: {
+						__args: {
+							where,
+							sort: [
+								...(sort.value.key === 'name'
+									? ['firstname', 'middlename', 'lastname']
+									: [sort.value.key]
+								).map((field) => ({
+									[field]: sort.value.order === 'ascending' ? 'ASC' : 'DESC',
+								})),
+								{ created_at: 'DESC' },
+							],
+							limit,
+							offset,
+						},
 						id: true,
-						label: true,
+						name: true,
+						image: true,
+						created_at: true,
+						updated_at: true,
+						publish_status: true,
+						memberships: {
+							__args: {
+								where: { is_current: { eq: true } },
+							},
+							id: true,
+							post: {
+								id: true,
+								label: true,
+							},
+						},
 					},
-				},
-			},
-			peopleConnection: {
-				__args: {
-					where: andClauses.length > 0 ? where : undefined,
-				},
-				aggregate: {
-					count: {
-						nodes: true,
+					peopleConnection: {
+						__args: { where },
+						aggregate: {
+							count: {
+								nodes: true,
+							},
+						},
 					},
-				},
+				});
+
+				return {
+					nodes: people,
+					totalCount: peopleConnection.aggregate.count.nodes,
+				};
 			},
-		});
-		return {
-			people,
-			totalCount: peopleConnection.aggregate.count.nodes,
-		};
+		);
+
+		return { people: nodes, totalCount };
 	},
 	{
 		watch: [queryKey],
