@@ -41,13 +41,19 @@ jobs:
         run: bun turbo run lint check
       - name: Run unit tests
         run: bun run test:unit
-      - name: Run integration tests
-        run: bun run test:integration
       - name: Install Playwright browsers
         working-directory: apps/admin
         run: bun playwright install --with-deps chromium
+      - name: Start test databases
+        run: bun run test:db:up
+      - name: Run integration tests
+        run: bun turbo test:integration
+        env:
+          NODE_ENV: test
       - name: Run E2E tests
-        run: bun run test:e2e
+        run: bun turbo test:e2e
+        env:
+          NODE_ENV: test
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
