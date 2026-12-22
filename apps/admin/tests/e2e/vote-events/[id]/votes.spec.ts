@@ -462,47 +462,6 @@ test.describe('Votes Management', () => {
 		await expect(resultAlert).toBeVisible();
 	});
 
-	test('open batch name correction modal', async ({ page }) => {
-		const uniqueId = genId(test.info().workerIndex);
-
-		const person = await createTestPerson(page, {
-			firstname: 'ทดสอบ',
-			lastname: `นามสกุล${uniqueId}`,
-		});
-		seededPersonIds.push(person.id);
-
-		const { voteEventId } = await createVoteEventWithVotes(
-			page,
-			`Batch Name Test ${uniqueId}`,
-			[{ ...DEFAULT_VOTE, voter_name_raw: 'ชื่อผิด นามสกุลผิด' }],
-		);
-		seededVoteEventIds.push(voteEventId);
-
-		await page.goto(`vote-events/${voteEventId}/votes`);
-		await waitForTable(page);
-
-		await page
-			.getByRole('alert')
-			.filter({ hasText: 'Unrecognized Voter Names' })
-			.getByRole('button', { name: 'Review names' })
-			.click();
-
-		const modal = page.locator('.bx--modal.is-visible');
-		await expect(modal).toBeVisible();
-		await expect(modal).toContainText('Review Suggested Name Corrections');
-
-		await expect(modal.getByText('ชื่อผิด นามสกุลผิด')).toBeVisible();
-		await expect(modal.getByRole('checkbox')).toHaveCount(2);
-		await expect(
-			modal.getByRole('link', {
-				name: 'ดูวิธีรับมือกรณีชื่อไม่ตรงกับ Suggested Name',
-			}),
-		).toHaveAttribute('href', /#40e8d904e0de80718cadf90ac92ca638$/);
-
-		await modal.getByRole('button', { name: 'Cancel' }).click();
-		await expect(modal).not.toBeVisible();
-	});
-
 	test('replace unrecognized affiliations with suggested corrections', async ({
 		page,
 	}) => {

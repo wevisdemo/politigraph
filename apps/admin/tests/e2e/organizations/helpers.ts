@@ -8,12 +8,6 @@ const POSTS_HEADER =
 const POST_MODAL = '.post-modal';
 const POST_MEMBERSHIP_MODAL = '.post-membership-modal';
 
-export async function waitForOrganizationTable(page: Page) {
-	await expect(page.locator('h1:has-text("Organizations")')).toBeVisible({
-		timeout: 10000,
-	});
-}
-
 export async function waitForOrganizationDetail(page: Page) {
 	await expect(page.getByLabel('Name*')).toBeVisible({ timeout: 10000 });
 }

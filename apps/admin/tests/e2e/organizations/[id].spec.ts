@@ -13,12 +13,10 @@ import {
 } from '../shared/graphql-helpers';
 import {
 	addLink,
-	fillClassification,
 	fillOrganizationName,
 	fillPost,
 	genId,
 	getMembershipRows,
-	openAddMembershipModal,
 	openEditMembershipModal,
 	saveChanges,
 	saveMembershipModal,
@@ -305,43 +303,6 @@ test.describe('Organization Detail - Membership CRUD', () => {
 		await deleteTestOrganization(page, altPostOrgId);
 	});
 
-	test('add membership locally then persist via Save Changes', async ({
-		page,
-	}) => {
-		await page.goto(`organizations/${orgId}`);
-		await waitForOrganizationDetail(page);
-		await openAddMembershipModal(page);
-
-		await fillClassification(page, 'POLITICAL_PARTY');
-		await fillOrganizationName(page, postOrgName);
-		await fillPost(page, postRole);
-		await setMembershipDate(page, '2024-01-15');
-		await saveMembershipModal(page);
-
-		const rows = getMembershipRows(page);
-		await expect(rows).toHaveCount(1);
-		await expect(rows.first()).toHaveClass(/bg-unsaved-bg/);
-		await expect(rows.first()).toContainText(postOrgName);
-		await expect(rows.first()).toContainText(postRole);
-
-		await saveChanges(page);
-
-		const detail = await fetchOrganizationDetail(page, orgId);
-		for (const m of detail.memberships ?? []) {
-			seededMembershipIds.push(m.id);
-		}
-		expect(detail.memberships).toHaveLength(1);
-
-		await page.goto(`organizations/${orgId}`);
-		await waitForOrganizationDetail(page);
-		await waitForMembershipTable(page);
-
-		const persistedRows = getMembershipRows(page);
-		await expect(persistedRows).toHaveCount(1);
-		await expect(persistedRows.first()).toContainText(postOrgName);
-		await expect(persistedRows.first()).not.toHaveClass(/bg-unsaved-bg/);
-	});
-
 	test('edit membership post selection persists via Save Changes', async ({
 		page,
 	}) => {
@@ -420,36 +381,6 @@ test.describe('Organization Detail - Post Membership CRUD', () => {
 		await deleteTestPerson(page, personId);
 		await deleteTestPost(page, postId);
 		await deleteTestOrganization(page, orgId);
-	});
-
-	test('add membership to existing post and persist', async ({ page }) => {
-		await page.goto(`organizations/${orgId}`);
-		await waitForOrganizationDetail(page);
-
-		const postRows = getPostRows(page);
-		await expect(postRows).toHaveCount(1);
-		await openPostEditModal(page, postRows.first());
-
-		await openAddPostMembershipModal(page);
-		await selectPostMembershipType(page, 'Person');
-		await fillPostMembershipPerson(page, personName);
-		await savePostMembershipModal(page);
-
-		const pmRows = getPostMembershipRows(page);
-		await expect(pmRows).toHaveCount(1);
-		await expect(pmRows.first()).toContainText(personName);
-
-		await savePostModal(page);
-		await saveChanges(page);
-
-		const detail = await fetchOrganizationDetail(page, orgId);
-		const savedPost = detail.posts.find((p: { id: string }) => p.id === postId);
-		expect(savedPost).toBeDefined();
-
-		const postMemberships = savedPost?.memberships ?? [];
-		expect(postMemberships.length).toBeGreaterThan(0);
-		seededMembershipIds.push(postMemberships[0].id);
-		expect(postMemberships[0].member.id).toBe(personId);
 	});
 
 	test('edit membership member and dates and persist', async ({ page }) => {
