@@ -1,10 +1,7 @@
 ---
 import Search from '@astrojs/starlight/components/Search.astro';
 import SiteTitle from '@astrojs/starlight/components/SiteTitle.astro';
-import {
-	Launch16,
-	// @ts-expect-error carbon icons vue has incomplete type exports
-} from '@carbon/icons-vue';
+import { Launch16 } from '@carbon/icons-vue';
 import config from 'virtual:starlight/user-config';
 import { getNavLinks, isActiveNavLink } from '../utils/nav';
 import LanguageSelect from './LanguageSelect.astro';

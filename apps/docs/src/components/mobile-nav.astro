@@ -1,10 +1,7 @@
 ---
 import { Icon } from '@astrojs/starlight/components';
 import MobileMenuFooter from '@astrojs/starlight/components/MobileMenuFooter.astro';
-import {
-	Launch16,
-	// @ts-expect-error carbon icons vue has incomplete type exports
-} from '@carbon/icons-vue';
+import { Launch16 } from '@carbon/icons-vue';
 import { getNavLinks, isActiveNavLink } from '../utils/nav';
 
 const { locale } = Astro.locals.starlightRoute;

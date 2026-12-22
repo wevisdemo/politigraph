@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// @ts-expect-error carbon icons vue has incomplete type exports
 import { Add16, Close16 } from '@carbon/icons-vue';
 import { computed } from 'vue';
 import { useTranslations, type Language } from '../../utils/i18n';

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// @ts-expect-error carbon icons vue has incomplete type exports
 import { ArrowLeft16, Book16, Play16, Reset16 } from '@carbon/icons-vue';
 import { strToU8, zipSync } from 'fflate';
 import { computed, onBeforeUnmount, reactive, ref, shallowRef } from 'vue';

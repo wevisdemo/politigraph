@@ -23,7 +23,6 @@ import {
 	User16,
 	UserProfileAlt16,
 	VoiceActivate16,
-	// @ts-expect-error carbon icons vue has incomplete type exports
 } from '@carbon/icons-vue';
 
 export const nodeIconMap = new Map([
