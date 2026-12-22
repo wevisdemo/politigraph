@@ -17,6 +17,7 @@ const props = defineProps<{
 	saveIcon?: FunctionalComponent;
 	hideUnpublishedNotice?: boolean;
 	pendingDeletions?: { label: string; count: number }[];
+	pendingUnlinks?: { label: string; count: number }[];
 }>();
 
 const emit = defineEmits(['togglePublishStatus', 'save']);
@@ -24,10 +25,13 @@ const emit = defineEmits(['togglePublishStatus', 'save']);
 const deletions = computed(
 	() => props.pendingDeletions?.filter(({ count }) => count > 0) ?? [],
 );
+const unlinks = computed(
+	() => props.pendingUnlinks?.filter(({ count }) => count > 0) ?? [],
+);
 const isConfirmingDeletion = ref(false);
 
 const requestSave = () => {
-	if (deletions.value.length) {
+	if (deletions.value.length || unlinks.value.length) {
 		isConfirmingDeletion.value = true;
 	} else {
 		emit('save');
@@ -92,17 +96,29 @@ const save = computed(() => ({
 			<UiDeleteModal
 				class="save-deletion-modal"
 				:visible="isConfirmingDeletion"
-				title="Save and delete?"
+				:title="deletions.length ? 'Save and delete?' : 'Save and unlink?'"
 				confirm-label="Save"
 				@confirm="confirmSave"
 				@cancel="isConfirmingDeletion = false"
 			>
-				<p class="p-0">Saving will permanently delete:</p>
-				<ul class="list-disc pl-6">
-					<li v-for="{ label, count } in deletions" :key="label">
-						{{ count.toLocaleString() }} {{ label }}{{ count === 1 ? '' : 's' }}
-					</li>
-				</ul>
+				<template v-if="deletions.length">
+					<p class="p-0">Saving will permanently delete:</p>
+					<ul class="list-disc pl-6">
+						<li v-for="{ label, count } in deletions" :key="label">
+							{{ count.toLocaleString() }} {{ label
+							}}{{ count === 1 ? '' : 's' }}
+						</li>
+					</ul>
+				</template>
+				<template v-if="unlinks.length">
+					<p class="p-0">Saving will unlink this {{ entity }} from:</p>
+					<ul class="list-disc pl-6">
+						<li v-for="{ label, count } in unlinks" :key="label">
+							{{ count.toLocaleString() }} {{ label
+							}}{{ count === 1 ? '' : 's' }}
+						</li>
+					</ul>
+				</template>
 			</UiDeleteModal>
 		</div>
 		<h1 class="md:min-w-xl font-normal">

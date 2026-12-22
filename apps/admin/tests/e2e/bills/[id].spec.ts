@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { gql } from '../shared/graphql-helpers';
-import { saveChanges } from '../shared/ui-helpers';
+import { confirmDeleteModal, saveChanges } from '../shared/ui-helpers';
 
 const billFields = (title: string) =>
 	`title: "${title}", lis_ids: [${Math.floor(Math.random() * 1e9)}], creator_type: POLITICIAN, classification: NORMAL_BILL, status: IN_PROGRESS`;
@@ -356,7 +356,14 @@ test('deleting a merge event unlinks it when shared with another bill, and remov
 	const mergeRows = page.locator('tbody tr').filter({ hasText: 'รวมร่าง' });
 	await mergeRows.nth(0).getByRole('button', { name: 'ลบ' }).click();
 	await mergeRows.nth(1).getByRole('button', { name: 'ลบ' }).click();
-	await saveChanges(page, { confirmDeletion: true });
+	await page.getByRole('button', { name: 'Save Changes' }).click();
+	await expect(page.locator('.save-deletion-modal')).toContainText(
+		/permanently delete:\s*1 event\s*Saving will unlink this bill from:\s*1 merge event/,
+	);
+	await confirmDeleteModal(page, 'save-deletion-modal');
+	await expect(
+		page.locator('[role="alert"].bx--toast-notification'),
+	).toContainText('เรียบร้อย');
 
 	const { billMergeEvents } = await gql(
 		page,

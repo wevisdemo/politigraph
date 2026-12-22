@@ -317,6 +317,14 @@ const pendingDeletions = computed(() => [
 	},
 ]);
 
+const pendingUnlinks = computed(() => [
+	{
+		label: 'merge event',
+		count: deletedEvents.value.filter(({ id }) => isSharedMergeEvent(id))
+			.length,
+	},
+]);
+
 const deleteEvents = () => {
 	const billId = route.params.id as string;
 	const idsOf = (type: BillEventForm['__typename']) =>
@@ -560,6 +568,7 @@ const { data: organizationList } = await useAsyncData(
 				:is-save-disabled="isSaving"
 				:is-unchanged="!isDirty"
 				:pending-deletions
+				:pending-unlinks
 				@save="guardSave(handleSave)"
 			>
 				<UiExternalLink :href="howToUrl" class="w-fit">
