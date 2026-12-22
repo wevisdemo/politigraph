@@ -56,7 +56,7 @@ const missingPropertyOptions = [
 	{ label: 'Birthdate', value: 'birth_date' },
 	{ label: 'Education', value: 'educations' },
 	{ label: 'Previous Occupations', value: 'previous_occupations' },
-	{ label: 'Links', value: 'links' },
+	{ label: 'Contact Link', value: 'links' },
 ];
 
 const partyMembershipCondition = {

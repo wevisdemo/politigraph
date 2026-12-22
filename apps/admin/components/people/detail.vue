@@ -181,7 +181,7 @@ const genderOptions = Object.values(enumGender);
 				rows="6"
 			/>
 			<template v-if="modelValue && modelValue.links">
-				<h6>Social Media</h6>
+				<h6>Contact Link</h6>
 				<FormLinks v-model:links="modelValue.links" />
 			</template>
 		</template>
