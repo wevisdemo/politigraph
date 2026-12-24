@@ -167,10 +167,15 @@ const { data, status } = await useLazyAsyncData(
 					id="sb-classification"
 					heading="Classification"
 				/>
-				<cv-data-table-heading id="sb-founding-date" heading="Founding Date" />
+				<cv-data-table-heading
+					id="sb-founding-date"
+					heading="Founding Date"
+					class="min-w-36 whitespace-nowrap"
+				/>
 				<cv-data-table-heading
 					id="sb-dissolution-date"
 					heading="Dissolution Date"
+					class="min-w-36 whitespace-nowrap"
 				/>
 				<cv-data-table-heading
 					id="sb-created-at"
