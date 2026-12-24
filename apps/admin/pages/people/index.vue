@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { Add16 } from '@carbon/icons-vue';
-import { enumPublishStatus } from '@politigraph/graphql/genql';
+import {
+	publishedFilterOption,
+	unpublishedFilterOption,
+} from '~/constants/publish-status';
 import { formatDate } from '~/utils/date';
 import { fetchSortedPage } from '~/utils/sorted-page';
 
@@ -14,10 +17,7 @@ useHead({
 
 const graphqlClient = useGraphqlClient();
 
-const statusOptions = [
-	enumPublishStatus.PUBLISHED,
-	enumPublishStatus.UNPUBLISHED,
-].map((status) => ({ label: status, value: status }));
+const statusOptions = [publishedFilterOption, unpublishedFilterOption];
 
 const {
 	filters,
@@ -204,10 +204,12 @@ const membershipOptions = [
 	{
 		label: 'ปัจจุบันสังกัดมากกว่า 1 พรรค (ข้อมูลผิด)',
 		value: 'PARTY_CONFLICT',
+		class: publishStatusTextClass.ERROR,
 	},
 	{
 		label: 'เป็นสส.อยู่แต่ไม่ได้สังกัดพรรค (ข้อมูลขาด)',
 		value: 'NO_PARTY_REPRESENTATIVE',
+		class: publishStatusTextClass.ERROR,
 	},
 ];
 </script>

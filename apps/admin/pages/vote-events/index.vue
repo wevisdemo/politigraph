@@ -2,6 +2,10 @@
 import { DocumentPdf16, NotebookReference16 } from '@carbon/icons-vue';
 import { enumVoteEventType } from '@politigraph/graphql/genql';
 import type { FilterOption } from '~/components/form/filter-options.vue';
+import {
+	publishedFilterOption,
+	unpublishedFilterOption,
+} from '~/constants/publish-status';
 import { voteEventTypes } from '~/constants/vote-event';
 import { formatDate, getLatestDate } from '~/utils/date';
 import { fetchSortedPage } from '~/utils/sorted-page';
@@ -20,20 +24,13 @@ const graphqlClient = useGraphqlClient();
 
 const statusOptions: FilterOption[] = [
 	{
-		label: 'PUBLISHED',
-		value: 'PUBLISHED',
-		helperText: 'เผยแพร่',
-		class: publishStatusTextClass.PUBLISHED,
+		...publishedFilterOption,
 		children: [
 			{ label: 'ข้อมูลสมบูรณ์', value: 'PUBLISHED_COMPLETE' },
 			{ label: 'ข้อมูลไม่สมบูรณ์', value: 'PUBLISHED_INCOMPLETE' },
 		],
 	},
-	{
-		label: 'UNPUBLISHED',
-		value: 'UNPUBLISHED',
-		helperText: 'ไม่พบ error แต่ไม่เผยแพร่',
-	},
+	unpublishedFilterOption,
 	{
 		label: 'ERROR',
 		value: 'ERROR',
