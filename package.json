@@ -15,7 +15,7 @@
 		"migrate": "turbo migrate",
 		"test": "bun run test:unit && bun run test:integration && bun run test:e2e",
 		"test:unit": "NODE_ENV=test turbo test:unit",
-		"test:db:up": "docker compose -f compose.test.yml up -d --force-recreate --wait --quiet-pull",
+		"test:db:up": "docker compose -f compose.test.yml up -d --force-recreate --renew-anon-volumes --wait --quiet-pull",
 		"test:db:down": "docker compose -f compose.test.yml down -t 0",
 		"test:integration": "bun run test:db:up && NODE_ENV=test turbo test:integration; code=$?; bun run test:db:down; exit $code",
 		"test:e2e": "bun run test:db:up && NODE_ENV=test turbo test:e2e; code=$?; bun run test:db:down; exit $code",

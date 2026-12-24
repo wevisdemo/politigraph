@@ -50,6 +50,8 @@ jobs:
         run: bun turbo test:integration
         env:
           NODE_ENV: test
+      - name: Reset test databases
+        run: bun run test:db:up
       - name: Run E2E tests
         run: bun turbo test:e2e
         env:
