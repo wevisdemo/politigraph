@@ -48,7 +48,8 @@ const missingPropertyConditions: Record<string, Record<string, unknown>> = {
 	birth_date: { birth_date: { eq: null } },
 	educations: isEmptyString('educations'),
 	previous_occupations: isEmptyString('previous_occupations'),
-	links: { links: { none: {} } },
+	// `links: { none: {} }` is ignored for signed-in users
+	links: { linksConnection: { aggregate: { count: { nodes: { eq: 0 } } } } },
 };
 
 const missingPropertyOptions = [
