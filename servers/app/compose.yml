@@ -43,7 +43,7 @@ services:
         max-file: '5'
 
   openobserve:
-    image: public.ecr.aws/zinclabs/openobserve:v1.2.0
+    image: public.ecr.aws/zinclabs/openobserve:v1.3.0
     container_name: openobserve
     restart: always
     network_mode: host
